@@ -1,0 +1,33 @@
+# Build artifacts
+/build/
+/CMakeFiles/
+/CMakeCache.txt
+cmake_install.cmake
+Makefile
+
+# Qt Creator user files
+*.user
+*.pro.user
+*.vcxproj.user
+
+# VSCode
+.vscode/
+
+# Compiled object files
+*.o
+*.obj
+
+# Executables and libraries
+*.exe
+*.dll
+*.so
+*.dylib
+
+# CMake generated
+install_manifest.txt
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
