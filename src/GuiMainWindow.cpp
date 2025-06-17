@@ -81,17 +81,26 @@ void GuiMainWindow::highlightCell(TriangleCell *cell)
   cell->polygonItem->setBrush(Qt::yellow);
 }
 
-// Solo permite el movimiento a vecinos que NO sean muro
+// Solo permite el movimiento si queda batería, no es muro y es vecino
 bool GuiMainWindow::canMoveTo(TriangleCell *dest)
 {
   if (gameOver)
     return false;
+  if (battery <= 0)
+    return false;
   if (dest->isWall)
     return false;
   for (auto *neigh : currentCell->neighbors)
+  {
     if (neigh == dest)
       return true;
+  }
   return false;
+}
+
+void GuiMainWindow::updateWindowTitle()
+{
+  setWindowTitle(QString("SIMU PROYECTO – Batería: %1").arg(battery));
 }
 
 bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
@@ -99,16 +108,17 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
   // Solo nos interesa interceptar clics de ratón
   if (ev->type() == QEvent::MouseButtonPress)
   {
-    // Si ya ganaste, consumimos el click y no movemos
+    // Si ya terminó el juego, consumimos el click y no movemos
     if (gameOver)
       return true;
 
+    // Obtenemos la posición clicada en la escena
     auto *me = static_cast<QMouseEvent *>(ev);
     auto *viewport = static_cast<QWidget *>(obj);
     auto *view = qobject_cast<QGraphicsView *>(viewport->parentWidget());
     QPointF scenePt = view->mapToScene(me->pos());
 
-    // Procesa el click como antes...
+    // Recorremos los items en esa posición
     for (auto *it : scene->items(scenePt))
     {
       for (int r = 0; r < grid->rows; ++r)
@@ -118,22 +128,38 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
           TriangleCell *tc = grid->grid[r][c];
           if (tc->polygonItem == it && canMoveTo(tc))
           {
+            // Consumimos un paso de batería
+            battery--;
+            updateWindowTitle();
+
+            // Movemos el jugador y lo resaltamos
             currentCell = tc;
-            // Si llegas a la meta, marcas gameOver y muestras diálogo
-            if (tc->isGoal)
+            highlightCell(currentCell);
+
+            // Si justo acabamos de dejar la batería a 0...
+            if (battery == 0)
+            {
+              gameOver = true;
+              QMessageBox::warning(this,
+                                   "Batería agotada",
+                                   "Se acabó la batería. ¡Juego terminado!");
+            }
+
+            // Si además es la meta y aún no ha terminado el juego
+            if (tc->isGoal && !gameOver)
             {
               gameOver = true;
               QMessageBox::information(this,
                                        "¡Victoria!", "¡Has alcanzado la meta!");
             }
-            // Resalta siempre tras el posible diálogo
-            highlightCell(currentCell);
+
             return true; // evento consumido
           }
         }
       }
     }
   }
-  // Para todo lo demás, deja que Qt lo procese (incluidos PaintEvents)
+
+  // Para todo lo demás, dejamos que Qt procese el evento
   return QMainWindow::eventFilter(obj, ev);
 }
