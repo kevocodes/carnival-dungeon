@@ -1,7 +1,7 @@
 #include "TriangleCell.h"
 
 TriangleCell::TriangleCell(int r, int c, bool up)
-    : row(r), col(c), pointingUp(up), isWall(false), polygonItem(nullptr)
+    : row(r), col(c), pointingUp(up), isWall(false), isGoal(false), polygonItem(nullptr), isStart(false)
 {
   neighbors.fill(nullptr);
 }
