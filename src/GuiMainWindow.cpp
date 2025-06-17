@@ -6,6 +6,17 @@
 #include <QVector>
 #include <QPair>
 
+// Función auxiliar para mostrar Disguise en texto
+static QString disguiseToString(Disguise d) {
+    switch(d) {
+      case Disguise::None:     return "None";
+      case Disguise::Clown:    return "Clown";
+      case Disguise::Vampire:  return "Vampire";
+      case Disguise::Princess: return "Princess";
+    }
+    return "";
+}
+
 GuiMainWindow::GuiMainWindow(QWidget *parent)
     : QMainWindow(parent),
       scene(new QGraphicsScene(this)),
@@ -38,11 +49,21 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
   // 5) Marcar la celda inicial [0][0]
   grid->grid[0][0]->isStart = true;
 
+  // 6) Define celdas de disfraces
+  grid->grid[2][2]->givesDisguise    = Disguise::Clown;
+  grid->grid[3][5]->givesDisguise    = Disguise::Vampire;
+  grid->grid[4][7]->givesDisguise    = Disguise::Princess;
+
+  // 7) Define zonas que requieren disfraz
+  grid->grid[4][2]->requiredDisguise = Disguise::Clown;
+  grid->grid[6][6]->requiredDisguise = Disguise::Vampire;
+  grid->grid[7][7]->requiredDisguise = Disguise::Princess;
+
   // 6) Posición inicial [0][0]
   currentCell = grid->grid[0][0];
   highlightCell(currentCell);
 
-  setWindowTitle("SIMU PROYECTO");
+  updateWindowTitle();
   resize(800, 600);
 }
 
@@ -51,56 +72,94 @@ GuiMainWindow::~GuiMainWindow()
   delete grid;
 }
 
-void GuiMainWindow::highlightCell(TriangleCell *cell)
-{
-  // Colorea toda la malla: muros, meta, inicio, libres
-  for (int r = 0; r < grid->rows; ++r)
-  {
-    for (int c = 0; c < grid->cols; ++c)
-    {
-      auto *tc = grid->grid[r][c];
-      if (tc->isWall)
-      {
-        tc->polygonItem->setBrush(Qt::black);
-      }
-      else if (tc->isGoal)
-      {
-        tc->polygonItem->setBrush(Qt::green);
-      }
-      else if (tc->isStart)
-      {
-        tc->polygonItem->setBrush(Qt::blue);
-      }
-      else
-      {
-        tc->polygonItem->setBrush(Qt::white);
-      }
+void GuiMainWindow::highlightCell(TriangleCell* cell) {
+    for(int r = 0; r < grid->rows; ++r) {
+        for(int c = 0; c < grid->cols; ++c) {
+            auto* tc = grid->grid[r][c];
+
+            // Colores por defecto
+            QBrush brush(Qt::white);
+            QPen   pen(Qt::black);
+            pen.setWidth(0);
+            pen.setCosmetic(true);
+
+            // 1) Muros
+            if(tc->isWall) {
+                brush = QBrush(Qt::black);
+            }
+            // 2) Meta
+            else if(tc->isGoal) {
+                brush = QBrush(Qt::green);
+            }
+            // 3) Inicio
+            else if(tc->isStart) {
+                brush = QBrush(Qt::blue);
+            }
+            // 4) Celdas que dan un disfraz (fondo pastel)
+            else if(tc->givesDisguise != Disguise::None) {
+                switch(tc->givesDisguise) {
+                    case Disguise::Clown:    brush = QBrush(QColor(255,200,200)); break;
+                    case Disguise::Vampire:  brush = QBrush(QColor(200,200,255)); break;
+                    case Disguise::Princess: brush = QBrush(QColor(200,255,200)); break;
+                    default: break;
+                }
+            }
+
+            // 5) Celdas que requieren un disfraz: relleno semitransparente + borde grueso
+            if(tc->requiredDisguise != Disguise::None) {
+                QColor reqColor;
+                switch(tc->requiredDisguise) {
+                    case Disguise::Clown:    reqColor = QColor(200, 0,   0  ); break;
+                    case Disguise::Vampire:  reqColor = QColor(0,   0,   200); break;
+                    case Disguise::Princess: reqColor = QColor(0,   150, 0  ); break;
+                    default: reqColor = QColor(128,128,128); break;
+                }
+                // relleno translucido
+                brush = QBrush(QColor(reqColor.red(),
+                                     reqColor.green(),
+                                     reqColor.blue(),
+                                     100));  // alpha 100/255
+                // borde grueso
+                pen = QPen(reqColor);
+                pen.setWidth(3);
+                pen.setCosmetic(true);
+            }
+
+            tc->polygonItem->setBrush(brush);
+            tc->polygonItem->setPen(pen);
+        }
     }
-  }
-  // Resalta la celda actual en amarillo
-  cell->polygonItem->setBrush(Qt::yellow);
+
+    // 6) Resalte de la celda actual
+    {
+      QBrush selBrush(Qt::yellow);
+      QPen   selPen(Qt::black);
+      selPen.setWidth(0);
+      selPen.setCosmetic(true);
+      cell->polygonItem->setBrush(selBrush);
+      cell->polygonItem->setPen(selPen);
+    }
 }
 
-// Solo permite el movimiento si queda batería, no es muro y es vecino
-bool GuiMainWindow::canMoveTo(TriangleCell *dest)
-{
-  if (gameOver)
-    return false;
-  if (battery <= 0)
-    return false;
-  if (dest->isWall)
-    return false;
-  for (auto *neigh : currentCell->neighbors)
-  {
-    if (neigh == dest)
-      return true;
-  }
-  return false;
+void GuiMainWindow::updateWindowTitle() {
+    setWindowTitle(
+      QString("SIMU PROYECTO – Batería: %1 – Disfraz: %2")
+        .arg(battery)
+        .arg(disguiseToString(currentDisguise))
+    );
 }
 
-void GuiMainWindow::updateWindowTitle()
-{
-  setWindowTitle(QString("SIMU PROYECTO – Batería: %1").arg(battery));
+bool GuiMainWindow::canMoveTo(TriangleCell* dest) {
+    if(gameOver) return false;
+    if(dest->isWall) return false;
+    // no puede entrar si pide disfraz distinto
+    if(dest->requiredDisguise != Disguise::None &&
+       dest->requiredDisguise != currentDisguise)
+      return false;
+    // debe ser vecino
+    for(auto* n : currentCell->neighbors)
+      if(n == dest) return true;
+    return false;
 }
 
 bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
@@ -130,14 +189,21 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
           {
             // Consumimos un paso de batería
             battery--;
-            updateWindowTitle();
+
+            // recoger disfraz si hay
+            if(tc->givesDisguise != Disguise::None) {
+              currentDisguise = tc->givesDisguise;
+              tc->givesDisguise = Disguise::None;
+            }
 
             // Movemos el jugador y lo resaltamos
             currentCell = tc;
             highlightCell(currentCell);
+            updateWindowTitle();
+
 
             // Si además es la meta y aún no ha terminado el juego
-            if (tc->isGoal && !gameOver)
+            if (tc->isGoal)
             {
               gameOver = true;
               QMessageBox::information(this,

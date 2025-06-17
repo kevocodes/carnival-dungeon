@@ -1,7 +1,11 @@
 #include "TriangleCell.h"
 
 TriangleCell::TriangleCell(int r, int c, bool up)
-    : row(r), col(c), pointingUp(up), isWall(false), isGoal(false), polygonItem(nullptr), isStart(false)
+    : row(r), col(c), pointingUp(up),
+      isWall(false), isGoal(false), isStart(false),
+      givesDisguise(Disguise::None),
+      requiredDisguise(Disguise::None),
+      polygonItem(nullptr)
 {
   neighbors.fill(nullptr);
 }
