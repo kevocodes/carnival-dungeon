@@ -136,21 +136,21 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
             currentCell = tc;
             highlightCell(currentCell);
 
-            // Si justo acabamos de dejar la batería a 0...
-            if (battery == 0)
-            {
-              gameOver = true;
-              QMessageBox::warning(this,
-                                   "Batería agotada",
-                                   "Se acabó la batería. ¡Juego terminado!");
-            }
-
             // Si además es la meta y aún no ha terminado el juego
             if (tc->isGoal && !gameOver)
             {
               gameOver = true;
               QMessageBox::information(this,
                                        "¡Victoria!", "¡Has alcanzado la meta!");
+            }
+
+            // Si justo acabamos de dejar la batería a 0...
+            else if (battery == 0)
+            {
+              gameOver = true;
+              QMessageBox::warning(this,
+                                   "Batería agotada",
+                                   "Se acabó la batería. ¡Juego terminado!");
             }
 
             return true; // evento consumido
