@@ -20,7 +20,7 @@ GuiMainWindow::GuiMainWindow(QWidget* parent)
     currentCell = grid->grid[0][0];
     highlightCell(currentCell);
 
-    setWindowTitle("SIMU PROYECTO – Movimiento Básico");
+    setWindowTitle("SIMU PROYECTO");
     resize(800, 600);
 }
 

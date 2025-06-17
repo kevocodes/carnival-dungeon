@@ -7,6 +7,8 @@
 #include <QBrush>
 #include <QPointF>
 #include <QPolygonF>
+#include <cmath>
+
 
 TriangularGrid::TriangularGrid(int R, int C)
     : rows(R), cols(C),
@@ -56,22 +58,32 @@ TriangularGrid::~TriangularGrid(){
 }
 
 void TriangularGrid::addToScene(QGraphicsScene* scene, float side) {
-    const float h = side * 0.866f; // √3/2
-    for(int r = 0; r < rows; ++r){
-        for(int c = 0; c < cols; ++c){
+    // Altura de un triángulo equilátero de lado 'side'
+    const float h = side * std::sqrt(3.0f) / 2.0f;
+
+    for (int r = 0; r < rows; ++r) {
+        for (int c = 0; c < cols; ++c) {
             TriangleCell* cell = grid[r][c];
-            QPointF p0(c * side / 2.0f, r * h);
+            // Offset base de la celda
+            QPointF p0(c * (side / 2.0f), r * h);
+
             QPolygonF poly;
-            if(cell->pointingUp){
-                poly << p0 + QPointF(0, side)
-                     << p0 + QPointF(side/2.0f, 0)
-                     << p0 + QPointF(side, side);
+            if (cell->pointingUp) {
+                // ▲ vértice superior y base abajo
+                poly << p0 + QPointF(side * 0.5f, 0)
+                     << p0 + QPointF(0,            h)
+                     << p0 + QPointF(side,         h);
             } else {
-                poly << p0 + QPointF(0, 0)
-                     << p0 + QPointF(side, 0)
-                     << p0 + QPointF(side/2.0f, side);
+                // ▼ vértice inferior y base arriba
+                poly << p0 + QPointF(0,            0)
+                     << p0 + QPointF(side,         0)
+                     << p0 + QPointF(side * 0.5f,  h);
             }
-            auto item = scene->addPolygon(poly, QPen(Qt::black), QBrush(Qt::lightGray));
+
+            QPen pen(Qt::black);
+            pen.setWidth(0);
+            pen.setCosmetic(true);
+            auto item = scene->addPolygon(poly, pen, QBrush(Qt::white));
             cell->polygonItem = item;
         }
     }
