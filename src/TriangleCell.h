@@ -4,15 +4,17 @@
 #include <array>
 #include <QGraphicsPolygonItem>
 
-class TriangleCell {
+class TriangleCell
+{
 public:
-    int row, col;
-    bool pointingUp;
-    QGraphicsPolygonItem* polygonItem;
-    std::array<TriangleCell*, 3> neighbors;
+  int row, col;
+  bool pointingUp;
+  bool isWall;
+  QGraphicsPolygonItem *polygonItem;
+  std::array<TriangleCell *, 3> neighbors;
 
-    TriangleCell(int r, int c, bool up);
-    void setNeighbor(int idx, TriangleCell* neigh);
+  TriangleCell(int r, int c, bool up);
+  void setNeighbor(int idx, TriangleCell *neigh);
 };
 
 #endif // TRIANGLECELL_H
