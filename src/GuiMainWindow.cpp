@@ -59,7 +59,11 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
   grid->grid[6][6]->requiredDisguise = Disguise::Vampire;
   grid->grid[7][7]->requiredDisguise = Disguise::Princess;
 
-  // 6) Posición inicial [0][0]
+  // 8) Zonas que cambian de muro según par/impar (ejemplos)
+  grid->grid[1][5]->wallOnEven = true;  // muro en turnos pares
+  grid->grid[2][6]->wallOnOdd  = true;  // muro en turnos impares
+
+  // 9) Posición inicial [0][0]
   currentCell = grid->grid[0][0];
   highlightCell(currentCell);
 
@@ -73,6 +77,8 @@ GuiMainWindow::~GuiMainWindow()
 }
 
 void GuiMainWindow::highlightCell(TriangleCell* cell) {
+    bool evenTurn = (turnCount % 2) == 0;
+
     for(int r = 0; r < grid->rows; ++r) {
         for(int c = 0; c < grid->cols; ++c) {
             auto* tc = grid->grid[r][c];
@@ -87,15 +93,22 @@ void GuiMainWindow::highlightCell(TriangleCell* cell) {
             if(tc->isWall) {
                 brush = QBrush(Qt::black);
             }
-            // 2) Meta
+            // 2) Dynamic wall según par/impar
+            else if(evenTurn && tc->wallOnEven) {
+                brush = QBrush(Qt::darkGray);
+            }
+            else if(!evenTurn && tc->wallOnOdd) {
+                brush = QBrush(Qt::darkGray);
+            }
+            // 3) Meta
             else if(tc->isGoal) {
                 brush = QBrush(Qt::green);
             }
-            // 3) Inicio
+            // 4) Inicio
             else if(tc->isStart) {
                 brush = QBrush(Qt::blue);
             }
-            // 4) Celdas que dan un disfraz (fondo pastel)
+            // 5) Celdas que dan un disfraz (fondo pastel)
             else if(tc->givesDisguise != Disguise::None) {
                 switch(tc->givesDisguise) {
                     case Disguise::Clown:    brush = QBrush(QColor(255,200,200)); break;
@@ -143,22 +156,29 @@ void GuiMainWindow::highlightCell(TriangleCell* cell) {
 
 void GuiMainWindow::updateWindowTitle() {
     setWindowTitle(
-      QString("SIMU PROYECTO – Batería: %1 – Disfraz: %2")
+      QString("SIMU PROYECTO – Batería: %1 – Disfraz: %2 – Turno: %3")
         .arg(battery)
         .arg(disguiseToString(currentDisguise))
+        .arg(turnCount)
     );
 }
 
 bool GuiMainWindow::canMoveTo(TriangleCell* dest) {
     if(gameOver) return false;
+    if(battery <= 0) return false;
+    // static wall
     if(dest->isWall) return false;
-    // no puede entrar si pide disfraz distinto
+    // dynamic wall
+    bool evenTurn = (turnCount % 2) == 0;
+    if((evenTurn && dest->wallOnEven) || (!evenTurn && dest->wallOnOdd))
+        return false;
+    // required disguise
     if(dest->requiredDisguise != Disguise::None &&
        dest->requiredDisguise != currentDisguise)
-      return false;
-    // debe ser vecino
+        return false;
+    // vecino
     for(auto* n : currentCell->neighbors)
-      if(n == dest) return true;
+        if(n == dest) return true;
     return false;
 }
 
@@ -195,6 +215,9 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
               currentDisguise = tc->givesDisguise;
               tc->givesDisguise = Disguise::None;
             }
+
+            // incrementar turno
+            turnCount++;
 
             // Movemos el jugador y lo resaltamos
             currentCell = tc;

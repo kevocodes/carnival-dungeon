@@ -21,8 +21,9 @@ private:
   TriangularGrid *grid;
   TriangleCell *currentCell = nullptr;
   bool gameOver = false;
-  int battery = 10; 
+  int battery = 100; 
   Disguise currentDisguise = Disguise::None;
+  int turnCount = 0;
 
   // Resalta la celda actual (blanco→base, amarillo→actual)
   void highlightCell(TriangleCell *cell);
