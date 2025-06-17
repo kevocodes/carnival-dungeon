@@ -4,6 +4,15 @@
 #include <array>
 #include <QGraphicsPolygonItem>
 
+// Enumeración de disfraces
+enum class Disguise
+{
+  None,
+  Clown,
+  Vampire,
+  Princess
+};
+
 class TriangleCell
 {
 public:
@@ -12,6 +21,13 @@ public:
   bool isWall;
   bool isGoal;
   bool isStart;
+
+  Disguise givesDisguise;
+  Disguise requiredDisguise;
+
+  bool wallOnEven;
+  bool wallOnOdd;
+
   QGraphicsPolygonItem *polygonItem;
   std::array<TriangleCell *, 3> neighbors;
 
