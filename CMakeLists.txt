@@ -13,7 +13,22 @@ add_executable(${PROJECT_NAME}
     src/GuiMainWindow.cpp
     src/TriangularGrid.cpp
     src/TriangleCell.cpp
+    src/MapLoader.cpp
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE src)
 target_link_libraries(${PROJECT_NAME} Qt5::Widgets)
+
+# Crea el directorio de destino
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/maps")
+
+# Copia todos los archivos de maps/ al build/maps/ en cada configure
+file(GLOB MAP_FILES "${CMAKE_SOURCE_DIR}/maps/*")
+foreach(MAPFILE IN LISTS MAP_FILES)
+  get_filename_component(MAPNAME "${MAPFILE}" NAME)
+  configure_file(
+    "${MAPFILE}"
+    "${CMAKE_BINARY_DIR}/maps/${MAPNAME}"
+    COPYONLY
+  )
+endforeach()
