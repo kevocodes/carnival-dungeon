@@ -14,6 +14,7 @@ add_executable(${PROJECT_NAME}
     src/TriangularGrid.cpp
     src/TriangleCell.cpp
     src/MapLoader.cpp
+    src/ZoomableView.h
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE src)
