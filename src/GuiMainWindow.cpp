@@ -119,7 +119,7 @@ bool GuiMainWindow::loadLevel(const QString &path)
 
   // Reiniciar estado de juego
   gameOver = false;
-  battery = 20;
+  battery = 100;
   currentDisguise = Disguise::None;
   turnCount = 0;
 
