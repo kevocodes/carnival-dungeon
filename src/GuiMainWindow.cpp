@@ -1,13 +1,13 @@
 #include "GuiMainWindow.h"
+#include "MapLoader.h"
+
 #include <QGraphicsView>
 #include <QMouseEvent>
-#include <QBrush>
 #include <QMessageBox>
-#include <QVector>
-#include <QPair>
+#include <QMenuBar>
+#include <QFileDialog>
 #include <QCoreApplication>
 
-#include "MapLoader.h"
 
 // Función auxiliar para mostrar Disguise en texto
 static QString disguiseToString(Disguise d)
@@ -33,47 +33,19 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
 {
   // 1) Vista y escena
   auto *view = new QGraphicsView(scene, this);
+  view->setRenderHint(QPainter::Antialiasing, false);
   setCentralWidget(view);
   view->viewport()->installEventFilter(this);
 
-  // 2) Carga mapa (infiriendo dimensiones y todas las propiedades)
-  QString mapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
-  grid = MapLoader::loadFromFile(mapPath);
-  if (!grid)
-  {
-    QMessageBox::critical(this,
-                          "Error al cargar el mapa",
-                          "El mapa no es válido: asegúrate de que todas las filas tengan "
-                          "el mismo número de columnas y el formato correcto.");
-    return; // abortamos la inicialización
+  // 2) Menús y acciones
+  setupMenus();
+
+  // 3) Cargar mapa por defecto
+  currentMapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
+  if (!loadLevel(currentMapPath)) {
+      QMessageBox::critical(this, "Error", "No se pudo cargar el mapa por defecto.");
   }
 
-  // 3) Dibuja y pone posición inicial automáticamente
-  scene->clear();
-  grid->addToScene(scene, 50.0f);
-  // busco la celda Start
-  for (int r = 0; r < grid->rows; ++r)
-  {
-    for (int c = 0; c < grid->cols; ++c)
-    {
-      if (grid->grid[r][c]->isStart)
-      {
-        currentCell = grid->grid[r][c];
-        break;
-      }
-    }
-    if (currentCell)
-      break;
-  }
-  if (!currentCell)
-  {
-    QMessageBox::warning(this, "Aviso", "No se encontró 'S' en el mapa.");
-    currentCell = grid->grid[0][0];
-  }
-
-  // 4) Resalta e inicia HUD
-  highlightCell(currentCell);
-  updateWindowTitle();
   resize(800, 600);
 }
 
@@ -81,6 +53,84 @@ GuiMainWindow::~GuiMainWindow()
 {
   delete grid;
 }
+
+// Configura la barra de menús y conecta acciones
+void GuiMainWindow::setupMenus() {
+    // Archivo → Cargar mapa…
+    auto* fileMenu = menuBar()->addMenu("Archivo");
+    QAction* loadAct = fileMenu->addAction("Cargar mapa…");
+    connect(loadAct, &QAction::triggered, this, &GuiMainWindow::loadMap);
+
+    // Nivel → Reiniciar nivel, Mostrar solución
+    auto* levelMenu = menuBar()->addMenu("Nivel");
+    QAction* resetAct = levelMenu->addAction("Reiniciar nivel");
+    connect(resetAct, &QAction::triggered, this, &GuiMainWindow::resetLevel);
+
+    QAction* solveAct = levelMenu->addAction("Mostrar solución");
+    connect(solveAct, &QAction::triggered, this, &GuiMainWindow::showSolution);
+}
+
+// Carga un nivel desde fichero y lo inicializa
+bool GuiMainWindow::loadLevel(const QString& path) {
+    auto* newGrid = MapLoader::loadFromFile(path);
+    if (!newGrid) return false;
+
+    // Limpia escena y reemplaza grid
+    delete grid;
+    grid = newGrid;
+    scene->clear();
+    grid->addToScene(scene, 50.0f);
+
+    // Busca celda Start
+    currentCell = nullptr;
+    for (int r = 0; r < grid->rows; ++r) {
+        for (int c = 0; c < grid->cols; ++c) {
+            if (grid->grid[r][c]->isStart) {
+                currentCell = grid->grid[r][c];
+                break;
+            }
+        }
+        if (currentCell) break;
+    }
+    if (!currentCell) currentCell = grid->grid[0][0];
+
+    // Reiniciar estado de juego
+    gameOver = false;
+    battery = 20;
+    currentDisguise = Disguise::None;
+    turnCount = 0;
+
+    highlightCell(currentCell);
+    updateWindowTitle();
+    return true;
+}
+
+// SLOT: abre un diálogo para elegir un mapa y lo carga
+void GuiMainWindow::loadMap() {
+    QString fileName = QFileDialog::getOpenFileName(
+        this, "Seleccionar mapa", QCoreApplication::applicationDirPath(),
+        "Map Files (*.map *.txt);;All Files (*)"
+    );
+    if (fileName.isEmpty()) return;
+    if (loadLevel(fileName)) {
+        currentMapPath = fileName;
+    } else {
+        QMessageBox::warning(this, "Error", "Formato de mapa inválido.");
+    }
+}
+
+// SLOT: reinicia el nivel actual recargando currentMapPath
+void GuiMainWindow::resetLevel() {
+    if (!currentMapPath.isEmpty()) {
+        loadLevel(currentMapPath);
+    }
+}
+
+// SLOT: mostrar solución (pendiente de implementar)
+void GuiMainWindow::showSolution() {
+    QMessageBox::information(this, "Solución", "¡Funcionalidad pendiente!");
+}
+
 
 void GuiMainWindow::highlightCell(TriangleCell *cell)
 {
