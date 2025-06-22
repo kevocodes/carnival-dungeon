@@ -125,6 +125,9 @@ bool GuiMainWindow::loadLevel(const QString &path)
 
   highlightCell(currentCell);
   updateWindowTitle();
+
+  // ——> Centrar la vista en la celda de inicio, conservando el zoom actual
+  view->centerOn(currentCell->polygonItem);
   return true;
 }
 
