@@ -93,7 +93,8 @@ TriangularGrid *MapLoader::loadFromFile(const QString &path)
       case 'O':
         cell->wallOnOdd = true;
         break;
-      // '.' o cualquier otro => celda libre
+      case '.':
+        break;
       default:
         qWarning() << "MapLoader: carácter no reconocido" << ch << "en (" << r << "," << c << ")";
         break;

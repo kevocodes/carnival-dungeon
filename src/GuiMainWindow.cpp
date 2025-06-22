@@ -1,13 +1,14 @@
 #include "GuiMainWindow.h"
-#include <QGraphicsView>
-#include <QMouseEvent>
-#include <QBrush>
-#include <QMessageBox>
-#include <QVector>
-#include <QPair>
-#include <QCoreApplication>
-
 #include "MapLoader.h"
+
+#include "ZoomableView.h"
+
+#include <QMouseEvent>
+#include <QMessageBox>
+#include <QMenuBar>
+#include <QFileDialog>
+#include <QCoreApplication>
+#include <QRectF>
 
 // Función auxiliar para mostrar Disguise en texto
 static QString disguiseToString(Disguise d)
@@ -29,29 +30,77 @@ static QString disguiseToString(Disguise d)
 GuiMainWindow::GuiMainWindow(QWidget *parent)
     : QMainWindow(parent),
       scene(new QGraphicsScene(this)),
-      grid(new TriangularGrid(10, 10))
+      grid(new TriangularGrid(10, 10)),
+      view(nullptr)
 {
   // 1) Vista y escena
-  auto *view = new QGraphicsView(scene, this);
+  view = new ZoomableView(scene, this);
+  view->setRenderHint(QPainter::Antialiasing, false);
   setCentralWidget(view);
   view->viewport()->installEventFilter(this);
 
-  // 2) Carga mapa (infiriendo dimensiones y todas las propiedades)
-  QString mapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
-  grid = MapLoader::loadFromFile(mapPath);
-  if (!grid)
+  // 2) Menús y acciones
+  setupMenus();
+
+  // 3) Cargar mapa por defecto
+  currentMapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
+  if (!loadLevel(currentMapPath))
   {
-    QMessageBox::critical(this,
-                          "Error al cargar el mapa",
-                          "El mapa no es válido: asegúrate de que todas las filas tengan "
-                          "el mismo número de columnas y el formato correcto.");
-    return; // abortamos la inicialización
+    QMessageBox::critical(this, "Error", "No se pudo cargar el mapa por defecto.");
   }
 
-  // 3) Dibuja y pone posición inicial automáticamente
+  resize(800, 600);
+}
+
+GuiMainWindow::~GuiMainWindow()
+{
+  delete grid;
+}
+
+// Configura la barra de menús y conecta acciones
+void GuiMainWindow::setupMenus()
+{
+  // Archivo → Cargar mapa…
+  auto *fileMenu = menuBar()->addMenu("Archivo");
+  QAction *loadAct = fileMenu->addAction("Cargar mapa…");
+  connect(loadAct, &QAction::triggered, this, &GuiMainWindow::loadMap);
+
+  // Nivel → Reiniciar nivel, Mostrar solución
+  auto *levelMenu = menuBar()->addMenu("Nivel");
+  QAction *resetAct = levelMenu->addAction("Reiniciar nivel");
+  connect(resetAct, &QAction::triggered, this, &GuiMainWindow::resetLevel);
+
+  QAction *solveAct = levelMenu->addAction("Mostrar solución");
+  connect(solveAct, &QAction::triggered, this, &GuiMainWindow::showSolution);
+
+  // Nueva acción: Reset Zoom
+  QAction *zoomResetAct = levelMenu->addAction("Reset Zoom");
+  connect(zoomResetAct, &QAction::triggered, this, &GuiMainWindow::resetZoom);
+}
+
+// Carga un nivel desde fichero y lo inicializa
+bool GuiMainWindow::loadLevel(const QString &path)
+{
+  auto *newGrid = MapLoader::loadFromFile(path);
+  if (!newGrid)
+    return false;
+
+  // Limpia escena y reemplaza grid
+  delete grid;
+  grid = newGrid;
   scene->clear();
   grid->addToScene(scene, 50.0f);
-  // busco la celda Start
+
+  // ——— CENTRAR LA VISTA EN EL MAPA ———
+  // 1) Calcula el rectángulo que ocupan todos los items
+  QRectF bounds = scene->itemsBoundingRect();
+  // 2) Ajusta el sceneRect para que la vista pueda hacer scroll si es necesario
+  scene->setSceneRect(bounds);
+  // 3) Centra la vista en el centro de ese rectángulo
+  view->centerOn(bounds.center());
+
+  // Busca celda Start
+  currentCell = nullptr;
   for (int r = 0; r < grid->rows; ++r)
   {
     for (int c = 0; c < grid->cols; ++c)
@@ -66,20 +115,64 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
       break;
   }
   if (!currentCell)
-  {
-    QMessageBox::warning(this, "Aviso", "No se encontró 'S' en el mapa.");
     currentCell = grid->grid[0][0];
-  }
 
-  // 4) Resalta e inicia HUD
+  // Reiniciar estado de juego
+  gameOver = false;
+  battery = 100;
+  currentDisguise = Disguise::None;
+  turnCount = 0;
+
   highlightCell(currentCell);
   updateWindowTitle();
-  resize(800, 600);
+
+  // ——> Centrar la vista en la celda de inicio, conservando el zoom actual
+  view->centerOn(currentCell->polygonItem);
+  return true;
 }
 
-GuiMainWindow::~GuiMainWindow()
+// SLOT: abre un diálogo para elegir un mapa y lo carga
+void GuiMainWindow::loadMap()
 {
-  delete grid;
+  QString fileName = QFileDialog::getOpenFileName(
+      this, "Seleccionar mapa", QCoreApplication::applicationDirPath(),
+      "Map Files (*.map *.txt);;All Files (*)");
+  if (fileName.isEmpty())
+    return;
+  if (loadLevel(fileName))
+  {
+    currentMapPath = fileName;
+  }
+  else
+  {
+    QMessageBox::warning(this, "Error", "Formato de mapa inválido.");
+  }
+}
+
+// SLOT: reinicia el nivel actual recargando currentMapPath
+void GuiMainWindow::resetLevel()
+{
+  if (!currentMapPath.isEmpty())
+  {
+    loadLevel(currentMapPath);
+  }
+}
+
+// SLOT: mostrar solución (pendiente de implementar)
+void GuiMainWindow::showSolution()
+{
+  QMessageBox::information(this, "Solución", "¡Funcionalidad pendiente!");
+}
+
+// SLOT: resetea el zoom de la vista al estado original
+void GuiMainWindow::resetZoom()
+{
+  if (view)
+  {
+    view->resetTransform();
+    // opcional: centrar en la celda actual
+    view->centerOn(currentCell->polygonItem);
+  }
 }
 
 void GuiMainWindow::highlightCell(TriangleCell *cell)
@@ -222,6 +315,10 @@ bool GuiMainWindow::canMoveTo(TriangleCell *dest)
 
 bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 {
+  // Si estamos en modo pan (la manita), no procesamos clics como movimiento
+  if (view && view->dragMode() == QGraphicsView::ScrollHandDrag)
+    return false;
+
   // Solo nos interesa interceptar clics de ratón
   if (ev->type() == QEvent::MouseButtonPress)
   {
