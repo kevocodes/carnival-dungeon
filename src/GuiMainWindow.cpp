@@ -9,6 +9,7 @@
 #include <QFileDialog>
 #include <QCoreApplication>
 #include <QRectF>
+#include <QStatusBar>
 
 // Función auxiliar para mostrar Disguise en texto
 static QString disguiseToString(Disguise d)
@@ -38,9 +39,11 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
   view->setRenderHint(QPainter::Antialiasing, false);
   setCentralWidget(view);
   view->viewport()->installEventFilter(this);
+  setCentralWidget(view);
 
-  // 2) Menús y acciones
+  // 2) Menús y HUD
   setupMenus();
+  setupHUD();
 
   // 3) Cargar mapa por defecto
   currentMapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
@@ -55,6 +58,47 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
 GuiMainWindow::~GuiMainWindow()
 {
   delete grid;
+}
+
+// ——— CREAR EL HUD ———
+void GuiMainWindow::setupHUD() {
+    // Creamos los labels
+    batteryLabel  = new QLabel(this);
+    disguiseLabel = new QLabel(this);
+    turnLabel     = new QLabel(this);
+
+    // Añadimos como widgets permanentes en la barra de estado
+    statusBar()->addPermanentWidget(batteryLabel);
+    statusBar()->addPermanentWidget(disguiseLabel);
+    statusBar()->addPermanentWidget(turnLabel);
+
+    // Pintamos la primera vez
+    updateHUD();
+}
+
+// ——— ACTUALIZAR HUD ———
+void GuiMainWindow::updateHUD() {
+    batteryLabel->setText(
+        QString("🔋 %1").arg(battery)
+    );
+    disguiseLabel->setText(
+        QString("🎭 %1").arg(disguiseToString(currentDisguise))
+    );
+    turnLabel->setText(
+        QString("🔄 %1")
+            .arg((turnCount % 2)==0 ? "Par" : "Impar")
+    );
+}
+
+// ——— ACTUALIZAR TITULO Y HUD ———
+void GuiMainWindow::updateWindowTitle() {
+    setWindowTitle(
+        QString("SIMU PROYECTO – Batería: %1 – Disfraz: %2 – Turno: %3")
+          .arg(battery)
+          .arg(disguiseToString(currentDisguise))
+          .arg(turnCount)
+    );
+    updateHUD();  // <— refresca el HUD en cada cambio
 }
 
 // Configura la barra de menús y conecta acciones
@@ -278,15 +322,6 @@ void GuiMainWindow::highlightCell(TriangleCell *cell)
     cell->polygonItem->setBrush(selBrush);
     cell->polygonItem->setPen(selPen);
   }
-}
-
-void GuiMainWindow::updateWindowTitle()
-{
-  setWindowTitle(
-      QString("SIMU PROYECTO – Batería: %1 – Disfraz: %2 – Turno: %3")
-          .arg(battery)
-          .arg(disguiseToString(currentDisguise))
-          .arg(turnCount));
 }
 
 bool GuiMainWindow::canMoveTo(TriangleCell *dest)
