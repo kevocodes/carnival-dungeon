@@ -3,6 +3,7 @@
 
 #include <QMainWindow>
 #include <QGraphicsScene>
+#include <QLabel> 
 #include "TriangularGrid.h"
 #include "TriangleCell.h"
 #include "ZoomableView.h"
@@ -24,11 +25,16 @@ private slots:
   void resetZoom();    // ← slot para resetear zoom
 
 private:
+  // --- UI principal ---
   QGraphicsScene *scene;
   TriangularGrid *grid;
   ZoomableView *view;
   TriangleCell *currentCell = nullptr;
+  QLabel*         batteryLabel;    // HUD: batería
+  QLabel*         disguiseLabel;   // HUD: disfraz
+  QLabel*         turnLabel;       // HUD: turno
 
+  // --- Estado de juego ---
   bool gameOver = false;
   int battery = 100;
   Disguise currentDisguise = Disguise::None;
@@ -36,15 +42,22 @@ private:
 
   QString currentMapPath;  // ruta del mapa cargado
 
+  // --- Lógica de juego ---
+
   // Resalta la celda actual (blanco→base, amarillo→actual)
   void highlightCell(TriangleCell *cell);
   // Movimiento permitido solo entre vecinos
   bool canMoveTo(TriangleCell *dest);
   // Actualizar titulo con la bateria
   void updateWindowTitle();
+  // Actualiza el HUD con la bateria, disfraz y turno
+  void updateHUD();
+
+  // --- Inicializadores ---
 
   // Auxiliares para inicializar y pintar el nivel
   void setupMenus();
+  void setupHUD();  
   bool loadLevel(const QString& path);
 };
 
