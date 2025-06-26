@@ -23,7 +23,8 @@ private slots:
   void resetLevel();   // slot para reiniciar el nivel actual
   void showSolution(); // slot para mostrar la solución (pendiente)
   void resetZoom();    // ← slot para resetear zoom
-
+  void showShortestPath(); // slot para encontrar la ruta mas corta
+  void drawPath(const QVector<TriangleCell*>& path);
 private:
   // --- UI principal ---
   QGraphicsScene *scene;

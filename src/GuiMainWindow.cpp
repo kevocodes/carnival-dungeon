@@ -10,6 +10,14 @@
 #include <QCoreApplication>
 #include <QRectF>
 #include <QStatusBar>
+#include <QPushButton>
+#include <QQueue>
+#include <QColor>
+#include <QBrush>
+#include <QPen>
+#include <QColor>
+#include<QTimer>
+
 
 // Función auxiliar para mostrar Disguise en texto
 static QString disguiseToString(Disguise d)
@@ -115,7 +123,7 @@ void GuiMainWindow::setupMenus()
   connect(resetAct, &QAction::triggered, this, &GuiMainWindow::resetLevel);
 
   QAction *solveAct = levelMenu->addAction("Mostrar solución");
-  connect(solveAct, &QAction::triggered, this, &GuiMainWindow::showSolution);
+  connect(solveAct, &QAction::triggered, this, &GuiMainWindow::showShortestPath);
 
   // Nueva acción: Reset Zoom
   QAction *zoomResetAct = levelMenu->addAction("Reset Zoom");
@@ -421,4 +429,91 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 
   // Para todo lo demás, dejamos que Qt procese el evento
   return QMainWindow::eventFilter(obj, ev);
+}
+
+void GuiMainWindow::showShortestPath() {
+    struct State {
+        TriangleCell* cell;
+        int battery;
+        Disguise disguise;
+        int turn;
+        QVector<TriangleCell*> path;
+    };
+  // Breadth First Search
+    QQueue<State> q;
+    QSet<QString> visited;//Set de visitados
+
+    q.enqueue({currentCell, battery, currentDisguise, turnCount, {currentCell}});
+
+    while (!q.isEmpty()) {
+        State s = q.dequeue();
+        TriangleCell* cur = s.cell;
+
+        if (cur->isGoal) {
+          
+            highlightCell(currentCell);
+
+            // Dibujamos el camino
+            drawPath(s.path);
+            return;
+        }
+
+        if (s.battery <= 0) continue; // si se acaba la bateria para
+
+        QString key = QString("%1,%2,%3,%4")
+                          .arg(cur->row)
+                          .arg(cur->col)
+                          .arg(static_cast<int>(s.disguise))
+                          .arg(s.turn % 2);
+
+        if (visited.contains(key)) continue;
+        visited.insert(key);
+
+        for (TriangleCell* n : cur->neighbors) {
+            if (!n) continue;
+
+            bool evenTurn = (s.turn % 2 == 0); // verificamos si es un turno par
+            if (n->isWall) continue;// si es muro no procede a moverse a esa casilla
+            if ((evenTurn && n->wallOnEven) || (!evenTurn && n->wallOnOdd)) continue;//si es muro en un turno par o impar no procede a moverse a esa casilla
+            if (n->requiredDisguise != Disguise::None && n->requiredDisguise != s.disguise) continue; // Si requiere de un disfraz y no lo ha conseguio, no procede.
+
+            Disguise nextDisguise = s.disguise;
+            if (n->givesDisguise != Disguise::None) {
+                nextDisguise = n->givesDisguise;
+            }
+
+            QVector<TriangleCell*> newPath = s.path;
+            newPath.append(n);//Agregamos al camino la celda
+
+            q.enqueue({n, s.battery - 1, nextDisguise, s.turn + 1, newPath});
+        }
+    }
+
+    QMessageBox::warning(this, "Sin ruta", "No se encontró ninguna ruta válida.");
+}
+
+void GuiMainWindow::drawPath(const QVector<TriangleCell*>& path) {
+    static int index = 1; 
+    QTimer* timer = new QTimer(this);
+
+    connect(timer, &QTimer::timeout, this, [=]() mutable {
+        if (index >= path.size() - 1) {
+            timer->stop();
+            timer->deleteLater();
+            index = 1;
+            return;
+        }
+
+        TriangleCell* c = path[index];
+        QBrush brush{QColor(255, 165, 0)};
+        QPen pen{QColor(0, 0, 0)};
+        pen.setCosmetic(true);
+        pen.setWidth(0);
+        c->polygonItem->setBrush(brush);
+        c->polygonItem->setPen(pen);
+
+        index++;
+    });
+
+    timer->start(200); // 200 ms delay between each cell
 }
