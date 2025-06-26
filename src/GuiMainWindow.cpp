@@ -18,12 +18,16 @@ static QString disguiseToString(Disguise d)
   {
   case Disguise::None:
     return "None";
-  case Disguise::Clown:
-    return "Clown";
-  case Disguise::Vampire:
-    return "Vampire";
-  case Disguise::Princess:
-    return "Princess";
+  case Disguise::Knight:
+    return "Knight";
+  case Disguise::Skull:
+    return "Skull";
+  case Disguise::Troll:
+    return "Troll";
+  case Disguise::Viking:
+    return "Viking";
+  case Disguise::Wizard:
+    return "Wizard";
   }
   return "";
 }
@@ -61,44 +65,43 @@ GuiMainWindow::~GuiMainWindow()
 }
 
 // ——— CREAR EL HUD ———
-void GuiMainWindow::setupHUD() {
-    // Creamos los labels
-    batteryLabel  = new QLabel(this);
-    disguiseLabel = new QLabel(this);
-    turnLabel     = new QLabel(this);
+void GuiMainWindow::setupHUD()
+{
+  // Creamos los labels
+  batteryLabel = new QLabel(this);
+  disguiseLabel = new QLabel(this);
+  turnLabel = new QLabel(this);
 
-    // Añadimos como widgets permanentes en la barra de estado
-    statusBar()->addPermanentWidget(batteryLabel);
-    statusBar()->addPermanentWidget(disguiseLabel);
-    statusBar()->addPermanentWidget(turnLabel);
+  // Añadimos como widgets permanentes en la barra de estado
+  statusBar()->addPermanentWidget(batteryLabel);
+  statusBar()->addPermanentWidget(disguiseLabel);
+  statusBar()->addPermanentWidget(turnLabel);
 
-    // Pintamos la primera vez
-    updateHUD();
+  // Pintamos la primera vez
+  updateHUD();
 }
 
 // ——— ACTUALIZAR HUD ———
-void GuiMainWindow::updateHUD() {
-    batteryLabel->setText(
-        QString("🔋 %1").arg(battery)
-    );
-    disguiseLabel->setText(
-        QString("🎭 %1").arg(disguiseToString(currentDisguise))
-    );
-    turnLabel->setText(
-        QString("🔄 %1")
-            .arg((turnCount % 2)==0 ? "Par" : "Impar")
-    );
+void GuiMainWindow::updateHUD()
+{
+  batteryLabel->setText(
+      QString("🔋 %1").arg(battery));
+  disguiseLabel->setText(
+      QString("🎭 %1").arg(disguiseToString(currentDisguise)));
+  turnLabel->setText(
+      QString("🔄 %1")
+          .arg((turnCount % 2) == 0 ? "Par" : "Impar"));
 }
 
 // ——— ACTUALIZAR TITULO Y HUD ———
-void GuiMainWindow::updateWindowTitle() {
-    setWindowTitle(
-        QString("SIMU PROYECTO – Batería: %1 – Disfraz: %2 – Turno: %3")
+void GuiMainWindow::updateWindowTitle()
+{
+  setWindowTitle(
+      QString("SIMU PROYECTO – Batería: %1 – Disfraz: %2 – Turno: %3")
           .arg(battery)
           .arg(disguiseToString(currentDisguise))
-          .arg(turnCount)
-    );
-    updateHUD();  // <— refresca el HUD en cada cambio
+          .arg(turnCount));
+  updateHUD(); // <— refresca el HUD en cada cambio
 }
 
 // Configura la barra de menús y conecta acciones
@@ -260,18 +263,25 @@ void GuiMainWindow::highlightCell(TriangleCell *cell)
         brush = QBrush(Qt::blue);
       }
       // 5) Celdas que dan un disfraz (fondo pastel)
+      // dentro de highlightCell, sección “celdas que dan un disfraz”
       else if (tc->givesDisguise != Disguise::None)
       {
         switch (tc->givesDisguise)
         {
-        case Disguise::Clown:
-          brush = QBrush(QColor(255, 200, 200));
+        case Disguise::Knight:
+          brush = QBrush(QColor(200, 180, 120)); // p.ej. marrón
           break;
-        case Disguise::Vampire:
-          brush = QBrush(QColor(200, 200, 255));
+        case Disguise::Skull:
+          brush = QBrush(QColor(180, 180, 180)); // gris claro
           break;
-        case Disguise::Princess:
-          brush = QBrush(QColor(200, 255, 200));
+        case Disguise::Troll:
+          brush = QBrush(QColor(120, 200, 120)); // verde pastel
+          break;
+        case Disguise::Viking:
+          brush = QBrush(QColor(120, 180, 200)); // azul pastel
+          break;
+        case Disguise::Wizard:
+          brush = QBrush(QColor(180, 120, 200)); // morado pastel
           break;
         default:
           break;
@@ -284,19 +294,26 @@ void GuiMainWindow::highlightCell(TriangleCell *cell)
         QColor reqColor;
         switch (tc->requiredDisguise)
         {
-        case Disguise::Clown:
-          reqColor = QColor(200, 0, 0);
+        case Disguise::Knight:
+          reqColor = QColor(150, 75, 0); // marrón oscuro
           break;
-        case Disguise::Vampire:
-          reqColor = QColor(0, 0, 200);
+        case Disguise::Skull:
+          reqColor = QColor(200, 200, 200); // gris claro
           break;
-        case Disguise::Princess:
-          reqColor = QColor(0, 150, 0);
+        case Disguise::Troll:
+          reqColor = QColor(0, 150, 0); // verde oscuro
+          break;
+        case Disguise::Viking:
+          reqColor = QColor(0, 0, 150); // azul oscuro
+          break;
+        case Disguise::Wizard:
+          reqColor = QColor(150, 0, 150); // púrpura
           break;
         default:
           reqColor = QColor(128, 128, 128);
           break;
         }
+
         // relleno translucido
         brush = QBrush(QColor(reqColor.red(),
                               reqColor.green(),

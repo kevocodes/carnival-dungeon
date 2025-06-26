@@ -69,23 +69,35 @@ TriangularGrid *MapLoader::loadFromFile(const QString &path)
       case 'G':
         cell->isGoal = true;
         break;
-      case 'C':
-        cell->givesDisguise = Disguise::Clown;
+      case 'K':
+        cell->givesDisguise = Disguise::Knight;
+        break;
+      case 'k':
+        cell->requiredDisguise = Disguise::Knight;
+        break;
+      case 'L':
+        cell->givesDisguise = Disguise::Skull;
+        break;
+      case 'l':
+        cell->requiredDisguise = Disguise::Skull;
+        break;
+      case 'T':
+        cell->givesDisguise = Disguise::Troll;
+        break;
+      case 't':
+        cell->requiredDisguise = Disguise::Troll;
         break;
       case 'V':
-        cell->givesDisguise = Disguise::Vampire;
-        break;
-      case 'P':
-        cell->givesDisguise = Disguise::Princess;
-        break;
-      case 'c':
-        cell->requiredDisguise = Disguise::Clown;
+        cell->givesDisguise = Disguise::Viking;
         break;
       case 'v':
-        cell->requiredDisguise = Disguise::Vampire;
+        cell->requiredDisguise = Disguise::Viking;
         break;
-      case 'p':
-        cell->requiredDisguise = Disguise::Princess;
+      case 'W':
+        cell->givesDisguise = Disguise::Wizard;
+        break;
+      case 'w':
+        cell->requiredDisguise = Disguise::Wizard;
         break;
       case 'E':
         cell->wallOnEven = true;

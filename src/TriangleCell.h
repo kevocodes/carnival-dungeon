@@ -8,9 +8,11 @@
 enum class Disguise
 {
   None,
-  Clown,
-  Vampire,
-  Princess
+  Knight,
+  Skull,
+  Troll,
+  Viking,
+  Wizard
 };
 
 class TriangleCell
