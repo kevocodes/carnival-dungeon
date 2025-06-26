@@ -9,33 +9,48 @@ class ZoomableView : public QGraphicsView {
     Q_OBJECT
 public:
     explicit ZoomableView(QGraphicsScene* scene, QWidget* parent = nullptr)
-        : QGraphicsView(scene, parent)
+        : QGraphicsView(scene, parent),
+          _minScale(0.5),    // 50%
+          _maxScale(3.0)     // 300%
     {
         setDragMode(QGraphicsView::NoDrag);
         setFocusPolicy(Qt::StrongFocus);
+        // Aseguramos escala sin suavizado (nearest‐neighbor)
+        setRenderHint(QPainter::SmoothPixmapTransform, false);
     }
 
 protected:
-    // Zoom con rueda
     void wheelEvent(QWheelEvent* event) override {
-        constexpr double factor = 1.15;
-        if (event->angleDelta().y() > 0)
-            scale(factor, factor);
-        else
-            scale(1.0 / factor, 1.0 / factor);
+        constexpr double step = 1.15;
+        // Obtenemos el factor de escala actual (suponemos uniforme)
+        double current = transform().m11();
+        if (event->angleDelta().y() > 0) {
+            // Zoom In, solo si no superamos maxScale
+            if (current < _maxScale) {
+                double factor = qMin(step, _maxScale / current);
+                scale(factor, factor);
+            }
+        } else {
+            // Zoom Out, solo si no bajamos de minScale
+            if (current > _minScale) {
+                double factor = qMin(step, current / _minScale);
+                scale(1.0 / factor, 1.0 / factor);
+            }
+        }
     }
 
-    // Toggle de pan con Space
     void keyPressEvent(QKeyEvent* event) override {
         if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
-            // Si estamos en NoDrag, pasamos a ScrollHandDrag y viceversa
             setDragMode(dragMode() == QGraphicsView::NoDrag
                         ? QGraphicsView::ScrollHandDrag
                         : QGraphicsView::NoDrag);
         }
-        // Llamamos a la implementación base para otros keys
         QGraphicsView::keyPressEvent(event);
     }
+
+private:
+    double _minScale;
+    double _maxScale;
 };
 
 #endif // ZOOMABLEVIEW_H
