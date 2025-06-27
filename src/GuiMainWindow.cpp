@@ -23,6 +23,7 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
 {
   // 1) Vista y escena
   view = new ZoomableView(scene, this);
+  view->setBackgroundBrush(QBrush(QColor("#38170f")));
   view->setRenderHint(QPainter::Antialiasing, false);
   view->viewport()->installEventFilter(this);
   setCentralWidget(view);
@@ -126,7 +127,7 @@ bool GuiMainWindow::loadLevel(const QString &path)
   delete grid;
   grid = newGrid;
   scene->clear();
-  grid->addToScene(scene, TILE_SIDE);
+  grid->addToScene(scene, 50.0f);
 
   // ——— CENTRAR LA VISTA EN EL MAPA ———
   // 1) Calcula el rectángulo que ocupan todos los items
