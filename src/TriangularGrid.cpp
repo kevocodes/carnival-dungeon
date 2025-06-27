@@ -1,5 +1,3 @@
-// src/TriangularGrid.cpp
-
 #include "TriangularGrid.h"
 #include "TriangleCell.h"
 #include "DisguiseUtils.h"
@@ -11,6 +9,44 @@
 #include <QDebug>
 #include <Qt>
 #include <cmath>
+
+// Devuelve la clave de AssetManager para esta celda en el turno `turn`
+static QString tileKeyForCell(const TriangleCell* tc, int r, int c, int turn) {
+    bool even = (turn % 2) == 0;
+    QString key;
+    if (tc->isWall) {
+        key = "wall";
+    }
+    else if (tc->wallOnEven && even) {
+        key = "changing_wall";
+    }
+    else if (tc->wallOnOdd && !even) {
+        key = "changing_wall";
+    }
+    else if (tc->wallOnEven && !even) {
+        key = "changing_wall_inactive";
+    }
+    else if (tc->wallOnOdd && even) {
+        key = "changing_wall_inactive";
+    }
+    else if (tc->isGoal) {
+        key = "goal";
+    }
+    else if (tc->isStart) {
+        key = "start";
+    }
+    else if (tc->givesDisguise != Disguise::None) {
+        key = "give_" + disguiseKey(tc->givesDisguise);
+    }
+    else if (tc->requiredDisguise != Disguise::None) {
+        key = "requires_" + disguiseKey(tc->requiredDisguise);
+    }
+    else {
+        key = "base_cell";
+    }
+    key += tc->pointingUp ? "_up" : "_down";
+    return key;
+}
 
 TriangularGrid::TriangularGrid(int R, int C)
     : rows(R), cols(C),
@@ -80,26 +116,7 @@ void TriangularGrid::addToScene(QGraphicsScene *scene, float side)
       auto *tc = grid[r][c];
 
       // 1) Decide la clave del sprite
-      bool even = ((r + c) % 2) == 0;
-      QString key;
-      if (tc->isWall)
-        key = "wall";
-      else if (even && tc->wallOnEven)
-        key = "changing_wall";
-      else if (!even && tc->wallOnOdd)
-        key = "changing_wall_inactive";
-      else if (tc->isGoal)
-        key = "goal";
-      else if (tc->isStart)
-        key = "start";
-      else if (tc->givesDisguise != Disguise::None)
-        key = "give_" + disguiseKey(tc->givesDisguise);
-      else if (tc->requiredDisguise != Disguise::None)
-        key = "requires_" + disguiseKey(tc->requiredDisguise);
-      else
-        key = "base_cell";
-
-      key += tc->pointingUp ? "_up" : "_down";
+      QString key = tileKeyForCell(tc, r, c, 0);
 
       // 2) escalamos el pixmap al tamaño exacto
       QPixmap pix = AssetManager::tilePixmap(key);
@@ -122,4 +139,16 @@ void TriangularGrid::addToScene(QGraphicsScene *scene, float side)
       tc->tileItem = item;
     }
   }
+}
+
+void TriangularGrid::refreshTiles(int turn) {
+    for(int r=0; r<rows; ++r) {
+      for(int c=0; c<cols; ++c) {
+        auto* tc = grid[r][c];
+        QString key = tileKeyForCell(tc,r,c, turn);
+        QPixmap pix = AssetManager::tilePixmap(key);
+        tc->tileItem->setPixmap(pix);
+        tc->tileItem->setScale(SPRITE_SCALE);
+      }
+    }
 }

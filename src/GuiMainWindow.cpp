@@ -264,17 +264,21 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
             {
               currentDisguise = tc->givesDisguise;
               tc->givesDisguise = Disguise::None;
-              updatePlayerSprite(); // ← aquí cambiamos el sprite al nuevo traje
+              grid->refreshTiles(turnCount); // Actualiza el sprite de la celda
+              updatePlayerSprite();          // Actualiza el sprite del jugador
             }
             // 3) Incrementamos turno y actualizamos HUD
             turnCount++;
             updateWindowTitle();
-            
-            // 4) Lógica de posición
+
+            // 4) Refresca TODOS los tiles (celdas dinámicas, now-give → base_cell, muros, etc)
+            grid->refreshTiles(turnCount);
+
+            // 5) Lógica de posición
             // calculamos el centro de la celda en escena:
             const float halfW = TILE_SIDE * 0.5f;
             const float triH = TILE_SIDE * std::sqrt(3.0f) / 2.0f;
-            
+
             QPointF destCenter = tc->tileItem->pos() + QPointF(halfW, triH * 0.5f);
 
             QPointF srcCenter = player->pos();
@@ -301,7 +305,7 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 
             // Actualizar la celda nueva celda actual
             currentCell = tc;
-            
+
             // 6) Detección de meta / batería cero
             if (tc->isGoal)
             {
