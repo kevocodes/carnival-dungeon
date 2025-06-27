@@ -1,6 +1,7 @@
 #ifndef GUIMAINWINDOW_H
 #define GUIMAINWINDOW_H
 
+#include "PlayerItem.h"
 #include <QMainWindow>
 #include <QGraphicsScene>
 #include <QLabel> 
@@ -59,6 +60,10 @@ private:
   void setupMenus();
   void setupHUD();  
   bool loadLevel(const QString& path);
+
+  PlayerItem* player = nullptr;    // puntero al sprite de jugador
+  void setupPlayer();               // inicializa / reposiciona al jugador
+  void updatePlayerSprite();          // cambiará el sprite según currentDisguise
 };
 
 #endif // GUIMAINWINDOW_H

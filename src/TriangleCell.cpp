@@ -6,7 +6,7 @@ TriangleCell::TriangleCell(int r, int c, bool up)
       givesDisguise(Disguise::None),
       requiredDisguise(Disguise::None),
       wallOnEven(false), wallOnOdd(false),
-      polygonItem(nullptr)
+      tileItem(nullptr)
 {
     neighbors.fill(nullptr);
 }

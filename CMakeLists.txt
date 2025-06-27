@@ -8,13 +8,18 @@ set(CMAKE_AUTOUIC ON)
 
 find_package(Qt5 COMPONENTS Widgets REQUIRED)
 
+qt5_add_resources(SPRITES resources/sprites.qrc)
+
 add_executable(${PROJECT_NAME}
     src/main.cpp
     src/GuiMainWindow.cpp
     src/TriangularGrid.cpp
     src/TriangleCell.cpp
     src/MapLoader.cpp
-    src/ZoomableView.h
+    src/ZoomableView.cpp
+    src/AssetManager.cpp
+    src/PlayerItem.cpp
+    ${SPRITES}
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE src)

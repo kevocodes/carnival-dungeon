@@ -2,11 +2,13 @@
 
 #include "TriangularGrid.h"
 #include "TriangleCell.h"
+#include "DisguiseUtils.h"
+#include "AssetManager.h"
+#include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
-#include <QPen>
-#include <QBrush>
 #include <QPointF>
-#include <QPolygonF>
+#include <QDebug>
+#include <Qt>
 #include <cmath>
 
 TriangularGrid::TriangularGrid(int R, int C)
@@ -66,38 +68,57 @@ TriangularGrid::~TriangularGrid()
 
 void TriangularGrid::addToScene(QGraphicsScene *scene, float side)
 {
-  // Altura de un triángulo equilátero de lado 'side'
-  const float h = side * std::sqrt(3.0f) / 2.0f;
+  // 1) computamos enteros pixel‐perfect
+  const int halfW = int(side / 2.0f + 0.5f);
+  const int triH = int(side * std::sqrt(3.0f) / 2.0f + 0.5f);
+  const int overlap = 3;
+  const int rowStep = triH - overlap;
 
   for (int r = 0; r < rows; ++r)
   {
     for (int c = 0; c < cols; ++c)
     {
-      TriangleCell *cell = grid[r][c];
-      // Offset base de la celda
-      QPointF p0(c * (side / 2.0f), r * h);
+      auto *tc = grid[r][c];
 
-      QPolygonF poly;
-      if (cell->pointingUp)
-      {
-        // ▲ vértice superior y base abajo
-        poly << p0 + QPointF(side * 0.5f, 0)
-             << p0 + QPointF(0, h)
-             << p0 + QPointF(side, h);
-      }
+      // 1) Decide la clave del sprite
+      bool even = ((r + c) % 2) == 0;
+      QString key;
+      if (tc->isWall)
+        key = "wall";
+      else if (even && tc->wallOnEven)
+        key = "changing_wall";
+      else if (!even && tc->wallOnOdd)
+        key = "changing_wall_inactive";
+      else if (tc->isGoal)
+        key = "goal";
+      else if (tc->isStart)
+        key = "start";
+      else if (tc->givesDisguise != Disguise::None)
+        key = "give_" + disguiseKey(tc->givesDisguise);
+      else if (tc->requiredDisguise != Disguise::None)
+        key = "requires_" + disguiseKey(tc->requiredDisguise);
       else
-      {
-        // ▼ vértice inferior y base arriba
-        poly << p0 + QPointF(0, 0)
-             << p0 + QPointF(side, 0)
-             << p0 + QPointF(side * 0.5f, h);
-      }
+        key = "base_cell";
 
-      QPen pen(Qt::black);
-      pen.setWidth(0);
-      pen.setCosmetic(true);
-      auto item = scene->addPolygon(poly, pen, QBrush(Qt::white));
-      cell->polygonItem = item;
+      key += tc->pointingUp ? "_up" : "_down";
+
+      // 2) escalamos el pixmap al tamaño exacto
+      QPixmap pix = AssetManager::tilePixmap(key);
+      if (pix.isNull())
+        continue;
+        
+      QPixmap scaled = pix.scaled(
+          int(side), triH,
+          Qt::IgnoreAspectRatio, Qt::FastTransformation);
+
+      // 3) posicionamos con solape vertical
+      QPointF p0(
+          c * halfW,
+          r * rowStep
+      );
+      auto *item = scene->addPixmap(scaled);
+      item->setPos(p0);
+      tc->tileItem = item;
     }
   }
 }

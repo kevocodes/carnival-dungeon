@@ -1,19 +1,9 @@
 #ifndef TRIANGLECELL_H
 #define TRIANGLECELL_H
 
+#include <QGraphicsPixmapItem>
+#include "DisguiseUtils.h"
 #include <array>
-#include <QGraphicsPolygonItem>
-
-// Enumeración de disfraces
-enum class Disguise
-{
-  None,
-  Knight,
-  Skull,
-  Troll,
-  Viking,
-  Wizard
-};
 
 class TriangleCell
 {
@@ -30,7 +20,7 @@ public:
   bool wallOnEven;
   bool wallOnOdd;
 
-  QGraphicsPolygonItem *polygonItem;
+  QGraphicsPixmapItem *tileItem;
   std::array<TriangleCell *, 3> neighbors;
 
   TriangleCell(int r, int c, bool up);
