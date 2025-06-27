@@ -114,11 +114,19 @@ bool GuiMainWindow::loadLevel(const QString &path)
   if (!newGrid)
     return false;
 
-  // Limpia escena y reemplaza grid
+  // ——— PRIMERO: Destruyo mi sprite si existe ———
+  if (player)
+  {
+    scene->removeItem(player);
+    delete player;
+    player = nullptr;
+  }
+
+  // Ahora sí limpio la escena (borra TODOS los items restantes)
   delete grid;
   grid = newGrid;
   scene->clear();
-  grid->addToScene(scene, 50.0f);
+  grid->addToScene(scene, TILE_SIDE);
 
   // ——— CENTRAR LA VISTA EN EL MAPA ———
   // 1) Calcula el rectángulo que ocupan todos los items
@@ -151,11 +159,12 @@ bool GuiMainWindow::loadLevel(const QString &path)
   battery = 100;
   currentDisguise = Disguise::None;
   turnCount = 0;
-
+  
   updateWindowTitle();
   setupPlayer();
 
-  // ——> Centrar la vista en la celda de inicio, conservando el zoom actual
+  // Crear jugador, centrar la vista en la celda de inicio, conservando el zoom actual
+  setupPlayer();
   view->centerOn(currentCell->tileItem);
   return true;
 }
@@ -344,11 +353,11 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 // Crea el PlayerItem la primera vez o tras resetear nivel
 void GuiMainWindow::setupPlayer()
 {
-  if (!player)
-  {
-    player = new PlayerItem();
-    scene->addItem(player);
+  if (player) {
+    scene->removeItem(player);
+    delete player;
   }
+  player = new PlayerItem();
   // 1) Carga sprites del personaje correspondiente a currentDisguise
   player->loadSprites(disguiseKey(currentDisguise));
 
@@ -359,6 +368,7 @@ void GuiMainWindow::setupPlayer()
 
   player->setPos(center);
   player->setZValue(1);
+  scene->addItem(player);
 }
 
 // Actualiza solo los sprites del jugador (sin recrear el item ni cambiar posición)
