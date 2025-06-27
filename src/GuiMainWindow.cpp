@@ -269,21 +269,39 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
             // 3) Incrementamos turno y actualizamos HUD
             turnCount++;
             updateWindowTitle();
+            
             // 4) Lógica de posición
-            currentCell = tc;
-            // 5) Animación de movimiento
-            QPointF dest = tc->tileItem->pos();
+            // calculamos el centro de la celda en escena:
+            const float halfW = TILE_SIDE * 0.5f;
+            const float triH = TILE_SIDE * std::sqrt(3.0f) / 2.0f;
+            
+            QPointF destCenter = tc->tileItem->pos() + QPointF(halfW, triH * 0.5f);
+
+            QPointF srcCenter = player->pos();
+
+            QPointF delta = destCenter - srcCenter;
+
+            // Si el movimiento horizontal es más pronunciado que el vertical…
             PlayerItem::Direction dir;
-            QPointF src = player->pos();
-            if (dest.y() > src.y())
-              dir = PlayerItem::Down;
-            else if (dest.y() < src.y())
-              dir = PlayerItem::Up;
-            else if (dest.x() > src.x())
-              dir = PlayerItem::Right;
+            if (qAbs(delta.x()) > qAbs(delta.y()))
+            {
+              dir = (delta.x() > 0
+                         ? PlayerItem::Right
+                         : PlayerItem::Left);
+            }
             else
-              dir = PlayerItem::Left;
-            player->walkTo(dest.x(), dest.y(), 300, dir);
+            {
+              dir = (delta.y() > 0
+                         ? PlayerItem::Down
+                         : PlayerItem::Up);
+            }
+
+            // Realizar la animación de movimiento del personaje
+            player->walkTo(destCenter.x(), destCenter.y(), 300, dir);
+
+            // Actualizar la celda nueva celda actual
+            currentCell = tc;
+            
             // 6) Detección de meta / batería cero
             if (tc->isGoal)
             {
