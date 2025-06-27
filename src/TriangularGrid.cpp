@@ -4,6 +4,7 @@
 #include "TriangleCell.h"
 #include "DisguiseUtils.h"
 #include "AssetManager.h"
+#include "ScaleConfig.h"
 #include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
 #include <QPointF>
@@ -71,8 +72,6 @@ void TriangularGrid::addToScene(QGraphicsScene *scene, float side)
   // 1) computamos enteros pixel‐perfect
   const int halfW = int(side / 2.0f + 0.5f);
   const int triH = int(side * std::sqrt(3.0f) / 2.0f + 0.5f);
-  const int overlap = 3;
-  const int rowStep = triH - overlap;
 
   for (int r = 0; r < rows; ++r)
   {
@@ -106,17 +105,19 @@ void TriangularGrid::addToScene(QGraphicsScene *scene, float side)
       QPixmap pix = AssetManager::tilePixmap(key);
       if (pix.isNull())
         continue;
-        
-      QPixmap scaled = pix.scaled(
-          int(side), triH,
-          Qt::IgnoreAspectRatio, Qt::FastTransformation);
+
+      // 1) creamos el item con el pixmap original
+      auto *item = scene->addPixmap(pix);
+
+      // 2) aplicamos el scale global
+      item->setScale(SPRITE_SCALE);
 
       // 3) posicionamos con solape vertical
       QPointF p0(
           c * halfW,
-          r * rowStep
+          r * triH
       );
-      auto *item = scene->addPixmap(scaled);
+      
       item->setPos(p0);
       tc->tileItem = item;
     }

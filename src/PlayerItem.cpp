@@ -1,5 +1,6 @@
 #include "PlayerItem.h"
 #include "AssetManager.h"
+#include "ScaleConfig.h"
 
 PlayerItem::PlayerItem(QGraphicsItem* parent)
   : QObject(nullptr),
@@ -17,11 +18,19 @@ PlayerItem::PlayerItem(QGraphicsItem* parent)
 }
 
 void PlayerItem::loadSprites(const QString& baseName) {
-    // Idle = first down frame
-    _frames[Down] = AssetManager::characterFrames(baseName + "_iddle");
-    setPixmap(_frames[Down][0]);
+    // — idle frame —
+    auto &idleFrames = AssetManager::characterFrames(baseName + "_iddle");
+    if (idleFrames.isEmpty()) return;
+    setPixmap(idleFrames[0]);
 
-    // walk_*
+    // — pivote en el centro del PNG original —
+    const QPixmap &pm = pixmap();
+    setOffset(-pm.width() * 0.5, -pm.height() * 0.5);
+
+    // — aplica la escala uniforme —
+    setScale(PLAYER_SCALE);
+
+    // — carga los demás frames (igual que antes) —
     auto loadDir = [&](Direction d, const QString& dir){
         _frames[d] = AssetManager::characterFrames(baseName + "_walk_" + dir);
     };

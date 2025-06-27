@@ -4,6 +4,7 @@
 #include "PlayerItem.h"
 #include "AssetManager.h"
 #include "DisguiseUtils.h"
+#include "ScaleConfig.h"
 
 #include <QMouseEvent>
 #include <QMessageBox>
@@ -12,6 +13,7 @@
 #include <QCoreApplication>
 #include <QRectF>
 #include <QStatusBar>
+#include <cmath>
 
 GuiMainWindow::GuiMainWindow(QWidget *parent)
     : QMainWindow(parent),
@@ -312,13 +314,16 @@ void GuiMainWindow::setupPlayer()
     player = new PlayerItem();
     scene->addItem(player);
   }
-  // Carga sprites del personaje correspondiente a currentDisguise
+  // 1) Carga sprites del personaje correspondiente a currentDisguise
   player->loadSprites(disguiseKey(currentDisguise));
-  // Sitúa al jugador en la celda inicial
-  if (currentCell && currentCell->tileItem)
-    player->setPos(currentCell->tileItem->pos());
-  player->setZValue(1);
 
+  // calculamos el centro de la celda en escena:
+  const float halfW = TILE_SIDE * 0.5f;
+  const float triH = TILE_SIDE * std::sqrt(3.0f) / 2.0f;
+  QPointF center = currentCell->tileItem->pos() + QPointF(halfW, triH * 0.5f);
+
+  player->setPos(center);
+  player->setZValue(1);
 }
 
 // Actualiza solo los sprites del jugador (sin recrear el item ni cambiar posición)
