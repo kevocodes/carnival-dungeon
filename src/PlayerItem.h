@@ -27,7 +27,7 @@ public:
 
   // Mueve de forma interpolada y anima frames
   void walkTo(qreal destX, qreal destY, int durationMs, Direction dir);
-
+  
 private slots:
   void onFrameTimeout(); // dispara cada vez que toca cambiar frame
   void onMoveFinished(); // disparado cuando acaba la animación de posición

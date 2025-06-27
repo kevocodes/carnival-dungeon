@@ -259,14 +259,12 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
           {
             // 1) Consumimos un paso de batería
             battery--;
-            // 2) Recogemos disfraz si existe y actualizamos sprite
-            if (tc->givesDisguise != Disguise::None)
-            {
-              currentDisguise = tc->givesDisguise;
-              tc->givesDisguise = Disguise::None;
-              grid->refreshTiles(turnCount); // Actualiza el sprite de la celda
-              updatePlayerSprite();          // Actualiza el sprite del jugador
-            }
+
+            // 2) Miramos si hay un disfraz aquí, pero NO lo aplicamos aún:
+            bool willGetDisguise = (tc->givesDisguise != Disguise::None);
+            Disguise pending = tc->givesDisguise;
+            // -- NO hacemos tc->givesDisguise = None aquí ni updatePlayerSprite()
+
             // 3) Incrementamos turno y actualizamos HUD
             turnCount++;
             updateWindowTitle();
@@ -303,10 +301,25 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
             // Realizar la animación de movimiento del personaje
             player->walkTo(destCenter.x(), destCenter.y(), 300, dir);
 
+            // 6) Si hay disfraz pendiente, lo recogemos tras la animación (un único disparo):
+            if (willGetDisguise)
+            {
+              // duration es el mismo que walkTo():
+              QTimer::singleShot(
+                  300,                    // ms de la animación
+                  this,                   // contexto
+                  [this, pending, tc]() { // lambda que se ejecuta después
+                    currentDisguise = pending;
+                    tc->givesDisguise = Disguise::None;
+                    grid->refreshTiles(turnCount);
+                    updatePlayerSprite();
+                  });
+            }
+
             // Actualizar la celda nueva celda actual
             currentCell = tc;
 
-            // 6) Detección de meta / batería cero
+            // 7) Detección de meta / batería cero
             if (tc->isGoal)
             {
               gameOver = true;

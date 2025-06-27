@@ -4,16 +4,16 @@
 
 #include <QDebug>
 
-static constexpr int  IDLE_RETURN_MS = 2000;  // milisegundos hasta volver a idle
+static constexpr int IDLE_RETURN_MS = 2000; // milisegundos hasta volver a idle
 
-PlayerItem::PlayerItem(QGraphicsItem* parent)
-  : QObject(nullptr),
-    QGraphicsPixmapItem(parent),
-    _moveAnim    (new QPropertyAnimation(this, "pos")),
-    _frameTimer  (new QTimer(this)),
-    _idleTimer   (new QTimer(this)),
-    _curFrame    (0),
-    _currentDir  (Down)
+PlayerItem::PlayerItem(QGraphicsItem *parent)
+    : QObject(nullptr),
+      QGraphicsPixmapItem(parent),
+      _moveAnim(new QPropertyAnimation(this, "pos")),
+      _frameTimer(new QTimer(this)),
+      _idleTimer(new QTimer(this)),
+      _curFrame(0),
+      _currentDir(Down)
 {
   // 1) cada vez que expire _frameTimer, cambiamos frame
   _frameTimer->setInterval(100);
@@ -27,14 +27,14 @@ PlayerItem::PlayerItem(QGraphicsItem* parent)
   connect(_idleTimer, &QTimer::timeout, this, &PlayerItem::onIdleTimeout);
 }
 
-
-void PlayerItem::loadSprites(const QString& baseName)
+void PlayerItem::loadSprites(const QString &baseName)
 {
   _currentBase = baseName;
 
   // — idle frame —
   auto &idleFrames = AssetManager::characterFrames(baseName + "_iddle");
-  if (idleFrames.isEmpty()) {
+  if (idleFrames.isEmpty())
+  {
     qWarning() << "No idle frames for" << baseName;
     return;
   }
@@ -49,15 +49,15 @@ void PlayerItem::loadSprites(const QString& baseName)
   setScale(PLAYER_SCALE);
 
   // — carga los demás frames (walk_down, walk_left, …) —
-  auto loadDir = [&](Direction d, const QString& dir){
+  auto loadDir = [&](Direction d, const QString &dir)
+  {
     _frames[d] = AssetManager::characterFrames(baseName + "_walk_" + dir);
   };
-  loadDir(Down,  "down");
-  loadDir(Left,  "left");
+  loadDir(Down, "down");
+  loadDir(Left, "left");
   loadDir(Right, "right");
-  loadDir(Up,    "up");
+  loadDir(Up, "up");
 }
-
 
 void PlayerItem::walkTo(qreal x, qreal y, int duration, Direction dir)
 {
@@ -76,7 +76,7 @@ void PlayerItem::walkTo(qreal x, qreal y, int duration, Direction dir)
   _moveAnim->stop();
   _moveAnim->setDuration(duration);
   _moveAnim->setStartValue(pos());
-  _moveAnim->setEndValue(QPointF(x,y));
+  _moveAnim->setEndValue(QPointF(x, y));
   _moveAnim->start();
 }
 
@@ -85,7 +85,8 @@ void PlayerItem::walkTo(qreal x, qreal y, int duration, Direction dir)
 void PlayerItem::onFrameTimeout()
 {
   auto &v = _frames[_currentDir];
-  if (v.isEmpty()) {
+  if (v.isEmpty())
+  {
     _frameTimer->stop();
     return;
   }
