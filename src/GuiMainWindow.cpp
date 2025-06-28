@@ -314,7 +314,7 @@ bool GuiMainWindow::canMoveTo(TriangleCell *dest)
     return false;
   // dynamic wall
   bool evenTurn = (turnCount % 2) == 0;
-  if ((evenTurn && dest->wallOnEven) || (!evenTurn && dest->wallOnOdd))
+  if ((!evenTurn && dest->wallOnEven) || (evenTurn && dest->wallOnOdd))
     return false;
   // required disguise
   if (dest->requiredDisguise != Disguise::None &&
