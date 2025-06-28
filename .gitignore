@@ -31,3 +31,8 @@ install_manifest.txt
 
 # Logs
 *.log
+
+# python files
+*.pyc
+__pycache__/
+*venv
