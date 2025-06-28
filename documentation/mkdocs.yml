@@ -1,0 +1,60 @@
+site_name: Desafio de programación - Grupo 23
+site_description: Documentación del desafio de programación de la materia "Técnicas de Simulación", elaborada por el grupo 23.
+site_author: Grupo 23
+copyright: Copyright &copy; 2025 Grupo 23
+
+nav:
+  - Inicio: index.md
+  - Guía de Usuario:
+      - Introducción: user_guide/introduction.md
+      - Instalación: user_guide/installation.md
+
+  - Reporte Técnico:
+      - Algoritmos: technical_report/algorithms.md
+
+theme:
+  name: material
+  language: es
+  features:
+    - content.code.copy
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.top
+    - search.suggest
+    - search.highlight
+  palette:
+    # Palette toggle for automatic mode
+    - media: "(prefers-color-scheme)"
+      toggle:
+        icon: material/brightness-auto
+        name: Switch to light mode
+    # Palette toggle for light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    # Palette toggle for dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/brightness-4
+        name: Switch to system preference
+
+markdown_extensions:
+  - admonition
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.details
+  - pymdownx.superfences
+  - toc:
+      permalink: "#"
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+
+extra:
+  generator: false
