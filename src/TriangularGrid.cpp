@@ -1,13 +1,63 @@
-// src/TriangularGrid.cpp
-
 #include "TriangularGrid.h"
 #include "TriangleCell.h"
+#include "DisguiseUtils.h"
+#include "AssetManager.h"
+#include "ScaleConfig.h"
+#include <QGraphicsPixmapItem>
 #include <QGraphicsScene>
-#include <QPen>
-#include <QBrush>
 #include <QPointF>
-#include <QPolygonF>
+#include <QDebug>
+#include <Qt>
 #include <cmath>
+
+// Devuelve la clave de AssetManager para esta celda en el turno `turn`
+static QString tileKeyForCell(const TriangleCell *tc, int r, int c, int turn)
+{
+  bool even = (turn % 2) == 0;
+  QString key;
+  if (tc->isWall)
+  {
+    key = "wall";
+  }
+  else if (tc->wallOnEven && even)
+  {
+    key = "changing_wall";
+  }
+  else if (tc->wallOnOdd && !even)
+  {
+    key = "changing_wall";
+  }
+  else if (tc->wallOnEven && !even)
+  {
+    key = "changing_wall_inactive";
+  }
+  else if (tc->wallOnOdd && even)
+  {
+    key = "changing_wall_inactive";
+  }
+  else if (tc->isGoal)
+  {
+    key = "goal";
+  }
+  else if (tc->isStart)
+  {
+    key = "start";
+  }
+  else if (tc->givesDisguise != Disguise::None)
+  {
+    key = "give_" + disguiseKey(tc->givesDisguise);
+  }
+  else if (tc->requiredDisguise != Disguise::None)
+  {
+    key = "requires_" + disguiseKey(tc->requiredDisguise);
+  }
+  else
+  {
+    key = "base_cell";
+  }
+  key += tc->pointingUp ? "_up" : "_down";
+  return key;
+}
 
 TriangularGrid::TriangularGrid(int R, int C)
     : rows(R), cols(C),
@@ -66,38 +116,58 @@ TriangularGrid::~TriangularGrid()
 
 void TriangularGrid::addToScene(QGraphicsScene *scene, float side)
 {
-  // Altura de un triángulo equilátero de lado 'side'
-  const float h = side * std::sqrt(3.0f) / 2.0f;
+  // 1) computamos enteros pixel‐perfect
+  const int halfW = int(side / 2.0f + 0.5f);
+  const int triH = int(side * std::sqrt(3.0f) / 2.0f + 0.5f);
 
   for (int r = 0; r < rows; ++r)
   {
     for (int c = 0; c < cols; ++c)
     {
-      TriangleCell *cell = grid[r][c];
-      // Offset base de la celda
-      QPointF p0(c * (side / 2.0f), r * h);
+      auto *tc = grid[r][c];
 
-      QPolygonF poly;
-      if (cell->pointingUp)
-      {
-        // ▲ vértice superior y base abajo
-        poly << p0 + QPointF(side * 0.5f, 0)
-             << p0 + QPointF(0, h)
-             << p0 + QPointF(side, h);
-      }
-      else
-      {
-        // ▼ vértice inferior y base arriba
-        poly << p0 + QPointF(0, 0)
-             << p0 + QPointF(side, 0)
-             << p0 + QPointF(side * 0.5f, h);
-      }
+      // 1) Decide la clave del sprite
+      QString key = tileKeyForCell(tc, r, c, 0);
 
-      QPen pen(Qt::black);
-      pen.setWidth(0);
-      pen.setCosmetic(true);
-      auto item = scene->addPolygon(poly, pen, QBrush(Qt::white));
-      cell->polygonItem = item;
+      // 2) escalamos el pixmap al tamaño exacto
+      QPixmap pix = AssetManager::tilePixmap(key);
+      if (pix.isNull())
+        continue;
+
+      // 1) creamos el item con el pixmap original
+      auto *item = scene->addPixmap(pix);
+
+      // 2) aplicamos el scale global
+      item->setScale(SPRITE_SCALE);
+
+      // 3) posicionamos con solape vertical
+      QPointF p0(
+          c * halfW,
+          r * triH);
+
+      item->setPos(p0);
+      tc->tileItem = item;
+
+      // — Establece un Z distinto si este tile da disfraz —
+      if (tc->givesDisguise != Disguise::None)
+      {
+        item->setZValue(1.0); // un poco por encima de los demás
+      }
+    }
+  }
+}
+
+void TriangularGrid::refreshTiles(int turn)
+{
+  for (int r = 0; r < rows; ++r)
+  {
+    for (int c = 0; c < cols; ++c)
+    {
+      auto *tc = grid[r][c];
+      QString key = tileKeyForCell(tc, r, c, turn);
+      QPixmap pix = AssetManager::tilePixmap(key);
+      tc->tileItem->setPixmap(pix);
+      tc->tileItem->setScale(SPRITE_SCALE);
     }
   }
 }

@@ -1,57 +1,121 @@
 #include "GuiMainWindow.h"
 #include "MapLoader.h"
-
 #include "ZoomableView.h"
+#include "PlayerItem.h"
+#include "AssetManager.h"
+#include "DisguiseUtils.h"
+#include "ScaleConfig.h"
 
 #include <QMouseEvent>
 #include <QMessageBox>
-#include <QMenuBar>
 #include <QFileDialog>
 #include <QCoreApplication>
 #include <QRectF>
+#include <QHBoxLayout>
 #include <QStatusBar>
-
-// Función auxiliar para mostrar Disguise en texto
-static QString disguiseToString(Disguise d)
-{
-  switch (d)
-  {
-  case Disguise::None:
-    return "None";
-  case Disguise::Clown:
-    return "Clown";
-  case Disguise::Vampire:
-    return "Vampire";
-  case Disguise::Princess:
-    return "Princess";
-  }
-  return "";
-}
+#include <QGraphicsOpacityEffect>
+#include <QPixmap>
+#include <cmath>
 
 GuiMainWindow::GuiMainWindow(QWidget *parent)
     : QMainWindow(parent),
       scene(new QGraphicsScene(this)),
       grid(new TriangularGrid(10, 10)),
-      view(nullptr)
+      view(nullptr),
+      sidebar(new Sidebar(this)),
+      viewContainer(nullptr),
+      viewStatusBar(nullptr),
+      viewBatteryLabel(nullptr),
+      viewTurnLabel(nullptr),
+      viewDisguiseLabel(nullptr)
 {
-  // 1) Vista y escena
+  // 1) Widget central + layout horizontal
+  auto *central = new QWidget(this);
+  central->setAutoFillBackground(true);
+  {
+    QPalette pal = central->palette();
+    pal.setColor(QPalette::Window, QColor("#38170f"));
+    central->setPalette(pal);
+  }
+  auto *h = new QHBoxLayout(central);
+  h->setSpacing(0);
+  h->setContentsMargins(0, 0, 0, 0);
+
+  // 2) Sidebar a la izquierda
+  sidebar->setFixedWidth(260);
+  h->addWidget(sidebar);
+
+  // 3) Contenedor de la vista + statusbar
+  viewContainer = new QWidget(central);
+  auto *vlay = new QVBoxLayout(viewContainer);
+  vlay->setContentsMargins(0, 0, 0, 0);
+  vlay->setSpacing(0);
+
+  // 3a) ZoomableView
   view = new ZoomableView(scene, this);
+
+  // ——— Overlay para el banner ———
+  endBannerLabel = new QLabel(view->viewport());
+  endBannerLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+  endBannerLabel->setVisible(false);
+
+  view->setBackgroundBrush(QBrush(QColor("#38170f")));
   view->setRenderHint(QPainter::Antialiasing, false);
-  setCentralWidget(view);
+  view->setFrameShape(QFrame::NoFrame);
+  view->setFrameShadow(QFrame::Plain);
   view->viewport()->installEventFilter(this);
-  setCentralWidget(view);
+  vlay->addWidget(view, /*stretch=*/1);
 
-  // 2) Menús y HUD
+  // 3b) StatusBar propio de la vista
+  viewStatusBar = new QStatusBar(viewContainer);
+  viewStatusBar->setSizeGripEnabled(false);
+  viewStatusBar->setContentsMargins(0, 0, 20, 0);
+  viewStatusBar->setStyleSheet(R"(
+      QStatusBar {
+        background-color: #38170f;
+        border: none;
+      }
+      QStatusBar QLabel {
+        color: #DDD;
+        font-weight: bold;
+        font-size: 10px;
+        }
+    )");
+  // Labels con iconos/textos
+  auto makeFaded = [](QLabel *lbl, qreal opacity)
+  {
+    auto *fx = new QGraphicsOpacityEffect(lbl);
+    fx->setOpacity(opacity); // 0.0…1.0
+    lbl->setGraphicsEffect(fx);
+  };
+
+  viewTurnLabel = new QLabel(viewStatusBar);
+  viewBatteryLabel = new QLabel(viewStatusBar);
+  viewDisguiseLabel = new QLabel(viewStatusBar);
+  makeFaded(viewTurnLabel, 0.3);
+  makeFaded(viewBatteryLabel, 0.3);
+  makeFaded(viewDisguiseLabel, 0.3);
+  viewStatusBar->addPermanentWidget(viewTurnLabel);
+  viewStatusBar->addPermanentWidget(viewBatteryLabel);
+  viewStatusBar->addPermanentWidget(viewDisguiseLabel);
+  vlay->addWidget(viewStatusBar);
+
+  h->addWidget(viewContainer, /*stretch=*/1);
+
+  setCentralWidget(central);
+
+  // 4) Menús, sidebar y status inicial
   setupMenus();
-  setupHUD();
+  setupSidebar();
 
-  // 3) Cargar mapa por defecto
+  // 5) Cargar mapa por defecto
   currentMapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
   if (!loadLevel(currentMapPath))
   {
     QMessageBox::critical(this, "Error", "No se pudo cargar el mapa por defecto.");
   }
 
+  // 6) Fijar tamaño inicial
   resize(800, 600);
 }
 
@@ -60,66 +124,66 @@ GuiMainWindow::~GuiMainWindow()
   delete grid;
 }
 
-// ——— CREAR EL HUD ———
-void GuiMainWindow::setupHUD() {
-    // Creamos los labels
-    batteryLabel  = new QLabel(this);
-    disguiseLabel = new QLabel(this);
-    turnLabel     = new QLabel(this);
+void GuiMainWindow::updateViewStatusBar()
+{
+  // 1) Batería y turno siguen igual
+  viewBatteryLabel->setText(QString("🔋 %1").arg(battery));
+  viewTurnLabel->setText(
+      QString("🔄 %1").arg((turnCount % 2) == 0 ? "Par" : "Impar"));
 
-    // Añadimos como widgets permanentes en la barra de estado
-    statusBar()->addPermanentWidget(batteryLabel);
-    statusBar()->addPermanentWidget(disguiseLabel);
-    statusBar()->addPermanentWidget(turnLabel);
+  // 2) Elegimos un emoji por cada Disguise
+  QString disguiseEmoji;
+  switch (currentDisguise)
+  {
+  case Disguise::None:
+    disguiseEmoji = "👤";
+    break;
+  case Disguise::Knight:
+    disguiseEmoji = "🤺";
+    break;
+  case Disguise::Skull:
+    disguiseEmoji = "💀";
+    break;
+  case Disguise::Troll:
+    disguiseEmoji = "🧌";
+    break;
+  case Disguise::Viking:
+    disguiseEmoji = "🛡️";
+    break;
+  case Disguise::Wizard:
+    disguiseEmoji = "🧙";
+    break;
+  // añade tantos casos como tengas en tu enum Disguise
+  default:
+    disguiseEmoji = "?";
+    break;
+  }
 
-    // Pintamos la primera vez
-    updateHUD();
-}
-
-// ——— ACTUALIZAR HUD ———
-void GuiMainWindow::updateHUD() {
-    batteryLabel->setText(
-        QString("🔋 %1").arg(battery)
-    );
-    disguiseLabel->setText(
-        QString("🎭 %1").arg(disguiseToString(currentDisguise))
-    );
-    turnLabel->setText(
-        QString("🔄 %1")
-            .arg((turnCount % 2)==0 ? "Par" : "Impar")
-    );
-}
-
-// ——— ACTUALIZAR TITULO Y HUD ———
-void GuiMainWindow::updateWindowTitle() {
-    setWindowTitle(
-        QString("SIMU PROYECTO – Batería: %1 – Disfraz: %2 – Turno: %3")
-          .arg(battery)
-          .arg(disguiseToString(currentDisguise))
-          .arg(turnCount)
-    );
-    updateHUD();  // <— refresca el HUD en cada cambio
+  // 3) Y mostramos emoji + nombre legible del disfraz
+  viewDisguiseLabel->setText(
+      QString("%1 %2")
+          .arg(disguiseEmoji)
+          .arg(disguiseToString(currentDisguise)));
 }
 
 // Configura la barra de menús y conecta acciones
 void GuiMainWindow::setupMenus()
 {
-  // Archivo → Cargar mapa…
-  auto *fileMenu = menuBar()->addMenu("Archivo");
-  QAction *loadAct = fileMenu->addAction("Cargar mapa…");
-  connect(loadAct, &QAction::triggered, this, &GuiMainWindow::loadMap);
+  // sidebar → slots
+  connect(sidebar, &Sidebar::solveRequested, this, &GuiMainWindow::showSolution);
+  connect(sidebar, &Sidebar::restartRequested, this, &GuiMainWindow::resetLevel);
+  connect(sidebar, &Sidebar::loadRequested, this, &GuiMainWindow::loadMap);
+  connect(sidebar, &Sidebar::resetZoomRequested, this, &GuiMainWindow::resetZoom);
+  connect(sidebar, &Sidebar::leaveRequested, qApp, &QCoreApplication::quit);
+}
 
-  // Nivel → Reiniciar nivel, Mostrar solución
-  auto *levelMenu = menuBar()->addMenu("Nivel");
-  QAction *resetAct = levelMenu->addAction("Reiniciar nivel");
-  connect(resetAct, &QAction::triggered, this, &GuiMainWindow::resetLevel);
-
-  QAction *solveAct = levelMenu->addAction("Mostrar solución");
-  connect(solveAct, &QAction::triggered, this, &GuiMainWindow::showSolution);
-
-  // Nueva acción: Reset Zoom
-  QAction *zoomResetAct = levelMenu->addAction("Reset Zoom");
-  connect(zoomResetAct, &QAction::triggered, this, &GuiMainWindow::resetZoom);
+void GuiMainWindow::setupSidebar()
+{
+  sidebar->setBattery(battery);
+  sidebar->setBatteryRange(battery);
+  sidebar->setPortrait(
+      QPixmap(QString(":/sprites/ui/pic_%1.png")
+                  .arg(disguiseKey(currentDisguise))));
 }
 
 // Carga un nivel desde fichero y lo inicializa
@@ -129,7 +193,26 @@ bool GuiMainWindow::loadLevel(const QString &path)
   if (!newGrid)
     return false;
 
-  // Limpia escena y reemplaza grid
+  if (endBannerLabel)
+    endBannerLabel->setVisible(false);
+
+  // Si ya hay un banner anterior, lo quitamos
+  if (endBannerItem)
+  {
+    scene->removeItem(endBannerItem);
+    delete endBannerItem;
+    endBannerItem = nullptr;
+  }
+
+  // ——— PRIMERO: Destruyo mi sprite si existe ———
+  if (player)
+  {
+    scene->removeItem(player);
+    delete player;
+    player = nullptr;
+  }
+
+  // Ahora sí limpio la escena (borra TODOS los items restantes)
   delete grid;
   grid = newGrid;
   scene->clear();
@@ -163,15 +246,16 @@ bool GuiMainWindow::loadLevel(const QString &path)
 
   // Reiniciar estado de juego
   gameOver = false;
-  battery = 100;
+  battery = 50;
   currentDisguise = Disguise::None;
   turnCount = 0;
 
-  highlightCell(currentCell);
-  updateWindowTitle();
+  setupPlayer();
+  setupSidebar();
+  updateViewStatusBar();
 
-  // ——> Centrar la vista en la celda de inicio, conservando el zoom actual
-  view->centerOn(currentCell->polygonItem);
+  view->centerOn(currentCell->tileItem);
+
   return true;
 }
 
@@ -215,112 +299,7 @@ void GuiMainWindow::resetZoom()
   {
     view->resetTransform();
     // opcional: centrar en la celda actual
-    view->centerOn(currentCell->polygonItem);
-  }
-}
-
-void GuiMainWindow::highlightCell(TriangleCell *cell)
-{
-  bool evenTurn = (turnCount % 2) == 0;
-
-  for (int r = 0; r < grid->rows; ++r)
-  {
-    for (int c = 0; c < grid->cols; ++c)
-    {
-      auto *tc = grid->grid[r][c];
-
-      // Colores por defecto
-      QBrush brush(Qt::white);
-      QPen pen(Qt::black);
-      pen.setWidth(0);
-      pen.setCosmetic(true);
-
-      // 1) Muros
-      if (tc->isWall)
-      {
-        brush = QBrush(Qt::black);
-      }
-      // 2) Dynamic wall según par/impar
-      else if (evenTurn && tc->wallOnEven)
-      {
-        brush = QBrush(Qt::darkGray);
-      }
-      else if (!evenTurn && tc->wallOnOdd)
-      {
-        brush = QBrush(Qt::darkGray);
-      }
-      // 3) Meta
-      else if (tc->isGoal)
-      {
-        brush = QBrush(Qt::green);
-      }
-      // 4) Inicio
-      else if (tc->isStart)
-      {
-        brush = QBrush(Qt::blue);
-      }
-      // 5) Celdas que dan un disfraz (fondo pastel)
-      else if (tc->givesDisguise != Disguise::None)
-      {
-        switch (tc->givesDisguise)
-        {
-        case Disguise::Clown:
-          brush = QBrush(QColor(255, 200, 200));
-          break;
-        case Disguise::Vampire:
-          brush = QBrush(QColor(200, 200, 255));
-          break;
-        case Disguise::Princess:
-          brush = QBrush(QColor(200, 255, 200));
-          break;
-        default:
-          break;
-        }
-      }
-
-      // 5) Celdas que requieren un disfraz: relleno semitransparente + borde grueso
-      if (tc->requiredDisguise != Disguise::None)
-      {
-        QColor reqColor;
-        switch (tc->requiredDisguise)
-        {
-        case Disguise::Clown:
-          reqColor = QColor(200, 0, 0);
-          break;
-        case Disguise::Vampire:
-          reqColor = QColor(0, 0, 200);
-          break;
-        case Disguise::Princess:
-          reqColor = QColor(0, 150, 0);
-          break;
-        default:
-          reqColor = QColor(128, 128, 128);
-          break;
-        }
-        // relleno translucido
-        brush = QBrush(QColor(reqColor.red(),
-                              reqColor.green(),
-                              reqColor.blue(),
-                              100)); // alpha 100/255
-        // borde grueso
-        pen = QPen(reqColor);
-        pen.setWidth(3);
-        pen.setCosmetic(true);
-      }
-
-      tc->polygonItem->setBrush(brush);
-      tc->polygonItem->setPen(pen);
-    }
-  }
-
-  // 6) Resalte de la celda actual
-  {
-    QBrush selBrush(Qt::yellow);
-    QPen selPen(Qt::black);
-    selPen.setWidth(0);
-    selPen.setCosmetic(true);
-    cell->polygonItem->setBrush(selBrush);
-    cell->polygonItem->setPen(selPen);
+    view->centerOn(currentCell->tileItem);
   }
 }
 
@@ -335,7 +314,7 @@ bool GuiMainWindow::canMoveTo(TriangleCell *dest)
     return false;
   // dynamic wall
   bool evenTurn = (turnCount % 2) == 0;
-  if ((evenTurn && dest->wallOnEven) || (!evenTurn && dest->wallOnOdd))
+  if ((!evenTurn && dest->wallOnEven) || (evenTurn && dest->wallOnOdd))
     return false;
   // required disguise
   if (dest->requiredDisguise != Disguise::None &&
@@ -350,6 +329,11 @@ bool GuiMainWindow::canMoveTo(TriangleCell *dest)
 
 bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 {
+  if (obj == view->viewport() && ev->type() == QEvent::Resize)
+  {
+    repositionBanner();
+  }
+
   // Si estamos en modo pan (la manita), no procesamos clics como movimiento
   if (view && view->dragMode() == QGraphicsView::ScrollHandDrag)
     return false;
@@ -375,44 +359,97 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
         for (int c = 0; c < grid->cols; ++c)
         {
           TriangleCell *tc = grid->grid[r][c];
-          if (tc->polygonItem == it && canMoveTo(tc))
+          if (tc->tileItem == it && canMoveTo(tc))
           {
-            // Consumimos un paso de batería
+            // 1) Consumimos un paso de batería
             battery--;
+            sidebar->setBattery(battery);
 
-            // recoger disfraz si hay
-            if (tc->givesDisguise != Disguise::None)
+            // 2) Miramos si hay un disfraz aquí, pero NO lo aplicamos aún:
+            bool willGetDisguise = (tc->givesDisguise != Disguise::None);
+            Disguise pending = tc->givesDisguise;
+            // -- NO hacemos tc->givesDisguise = None aquí ni updatePlayerSprite()
+
+            // 3) Incrementamos turno y actualizamos HUD
+            turnCount++;
+            updateViewStatusBar();
+
+            // 4) Refresca TODOS los tiles (celdas dinámicas, now-give → base_cell, muros, etc)
+            grid->refreshTiles(turnCount);
+
+            // 5) Lógica de posición
+            // calculamos el centro de la celda en escena:
+            const float halfW = TILE_SIDE * 0.5f;
+            const float triH = TILE_SIDE * std::sqrt(3.0f) / 2.0f;
+
+            QPointF destCenter = tc->tileItem->pos() + QPointF(halfW, triH * 0.5f);
+
+            QPointF srcCenter = player->pos();
+
+            QPointF delta = destCenter - srcCenter;
+
+            // Si el movimiento horizontal es más pronunciado que el vertical…
+            PlayerItem::Direction dir;
+            if (qAbs(delta.x()) > qAbs(delta.y()))
             {
-              currentDisguise = tc->givesDisguise;
-              tc->givesDisguise = Disguise::None;
+              dir = (delta.x() > 0
+                         ? PlayerItem::Right
+                         : PlayerItem::Left);
+            }
+            else
+            {
+              dir = (delta.y() > 0
+                         ? PlayerItem::Down
+                         : PlayerItem::Up);
             }
 
-            // incrementar turno
-            turnCount++;
+            // Realizar la animación de movimiento del personaje
+            player->walkTo(destCenter.x(), destCenter.y(), 300, dir);
 
-            // Movemos el jugador y lo resaltamos
+            // 6) Si hay disfraz pendiente, lo recogemos tras la animación (un único disparo):
+            if (willGetDisguise)
+            {
+              // duration es el mismo que walkTo():
+              QTimer::singleShot(
+                  300,                    // ms de la animación
+                  this,                   // contexto
+                  [this, pending, tc]() { // lambda que se ejecuta después
+                                          // 1) Asignar el nuevo disfraz
+                    currentDisguise = pending;
+                    tc->givesDisguise = Disguise::None;
+
+                    // 2) Refrescar tiles (el bloque ahora ya no “da” disfraz)
+                    grid->refreshTiles(turnCount);
+
+                    // 3) Actualizar sprite del jugador
+                    updatePlayerSprite();
+
+                    // 4) Actualizar retrato en el sidebar
+                    sidebar->setPortrait(
+                        QPixmap(
+                            QString(":/sprites/ui/pic_%1.png")
+                                .arg(disguiseKey(currentDisguise))));
+
+                    // 5) Actualizar título y statusbar
+                    updateViewStatusBar();
+                  });
+            }
+
+            // Actualizar la celda nueva celda actual
             currentCell = tc;
-            highlightCell(currentCell);
-            updateWindowTitle();
 
-            // Si además es la meta y aún no ha terminado el juego
+            // 7) Detección de meta / batería cero
             if (tc->isGoal)
             {
               gameOver = true;
-              QMessageBox::information(this,
-                                       "¡Victoria!", "¡Has alcanzado la meta!");
+              showEndBanner(true);
             }
-
-            // Si justo acabamos de dejar la batería a 0...
             else if (battery == 0)
             {
               gameOver = true;
-              QMessageBox::warning(this,
-                                   "Batería agotada",
-                                   "Se acabó la batería. ¡Juego terminado!");
+              showEndBanner(false);
             }
-
-            return true; // evento consumido
+            return true;
           }
         }
       }
@@ -421,4 +458,64 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 
   // Para todo lo demás, dejamos que Qt procese el evento
   return QMainWindow::eventFilter(obj, ev);
+}
+
+// Crea el PlayerItem la primera vez o tras resetear nivel
+void GuiMainWindow::setupPlayer()
+{
+  if (player)
+  {
+    scene->removeItem(player);
+    delete player;
+  }
+  player = new PlayerItem();
+  // 1) Carga sprites del personaje correspondiente a currentDisguise
+  player->loadSprites(disguiseKey(currentDisguise));
+
+  // calculamos el centro de la celda en escena:
+  const float halfW = TILE_SIDE * 0.5f;
+  const float triH = TILE_SIDE * std::sqrt(3.0f) / 2.0f;
+  QPointF center = currentCell->tileItem->pos() + QPointF(halfW, triH * 0.5f);
+
+  player->setPos(center);
+  player->setZValue(1);
+  scene->addItem(player);
+}
+
+// Actualiza solo los sprites del jugador (sin recrear el item ni cambiar posición)
+void GuiMainWindow::updatePlayerSprite()
+{
+  if (!player)
+    return;
+  player->loadSprites(disguiseKey(currentDisguise));
+  // Opcional: ajusta su pixmap actual a la pose idle
+  player->setPixmap(
+      AssetManager::characterFrames(disguiseKey(currentDisguise) + "_iddle")[0]);
+}
+
+
+void GuiMainWindow::showEndBanner(bool victory)
+{
+  // 1) elige recurso
+  const char *res = victory
+                        ? ":/sprites/ui/msg_win.png"
+                        : ":/sprites/ui/msg_lose.png";
+  QPixmap pix(res);
+
+  // 2) cámbialo en el label
+  endBannerLabel->setPixmap(pix);
+  endBannerLabel->setFixedSize(pix.size());
+  endBannerLabel->setVisible(true);
+
+  // 3) y posiciónalo
+  repositionBanner();
+}
+
+void GuiMainWindow::repositionBanner() {
+  if (!endBannerLabel->isVisible()) return;
+  const QSize  pw = endBannerLabel->size();              // 325×120
+  const QSize  vw = view->viewport()->size();            // tamaño actual de la ventana de escena
+  // centrar en viewport
+  endBannerLabel->move((vw.width() - pw.width())/2,
+                       (vw.height() - pw.height())/2);
 }

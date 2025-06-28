@@ -1,12 +1,14 @@
 #ifndef GUIMAINWINDOW_H
 #define GUIMAINWINDOW_H
 
-#include <QMainWindow>
-#include <QGraphicsScene>
-#include <QLabel> 
+#include "PlayerItem.h"
+#include "Sidebar.h"
+#include "ZoomableView.h"
 #include "TriangularGrid.h"
 #include "TriangleCell.h"
-#include "ZoomableView.h"
+#include <QGraphicsScene>
+#include <QMainWindow>
+#include <QGraphicsPixmapItem>
 
 class GuiMainWindow : public QMainWindow
 {
@@ -27,38 +29,53 @@ private slots:
 private:
   // --- UI principal ---
   QGraphicsScene *scene;
+  QGraphicsPixmapItem *endBannerItem = nullptr;
+  QLabel* endBannerLabel = nullptr;
   TriangularGrid *grid;
   ZoomableView *view;
+  Sidebar *sidebar;
   TriangleCell *currentCell = nullptr;
-  QLabel*         batteryLabel;    // HUD: batería
-  QLabel*         disguiseLabel;   // HUD: disfraz
-  QLabel*         turnLabel;       // HUD: turno
+
+  // Nuevo contenedor de la vista + statusbar
+  QWidget       *viewContainer;
+  QStatusBar    *viewStatusBar;
+  QLabel        *viewBatteryLabel;
+  QLabel        *viewTurnLabel;
+  QLabel        *viewDisguiseLabel;
+
 
   // --- Estado de juego ---
   bool gameOver = false;
-  int battery = 100;
-  Disguise currentDisguise = Disguise::None;
+  int battery = 50;
   int turnCount = 0;
+  Disguise currentDisguise = Disguise::None;
 
-  QString currentMapPath;  // ruta del mapa cargado
+  QString currentMapPath; // ruta del mapa cargado
 
   // --- Lógica de juego ---
 
-  // Resalta la celda actual (blanco→base, amarillo→actual)
-  void highlightCell(TriangleCell *cell);
   // Movimiento permitido solo entre vecinos
   bool canMoveTo(TriangleCell *dest);
-  // Actualizar titulo con la bateria
-  void updateWindowTitle();
-  // Actualiza el HUD con la bateria, disfraz y turno
-  void updateHUD();
+
+  // Muestra el banner de fin de juego
+  void showEndBanner(bool victory);
+  // Reposiciona el banner de fin de juego
+  void repositionBanner();
 
   // --- Inicializadores ---
+  
+  // Inicializa la escena, vista y statusbar
+  void updateViewStatusBar();
 
   // Auxiliares para inicializar y pintar el nivel
   void setupMenus();
-  void setupHUD();  
-  bool loadLevel(const QString& path);
+  void setupSidebar();
+  bool loadLevel(const QString &path);
+
+  // Inicializa el sprite del jugador
+  PlayerItem *player = nullptr; // puntero al sprite de jugador
+  void setupPlayer();           // inicializa / reposiciona al jugador
+  void updatePlayerSprite();    // cambiará el sprite según currentDisguise
 };
 
 #endif // GUIMAINWINDOW_H
