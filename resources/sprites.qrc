@@ -127,5 +127,8 @@
     <file>sprites/ui/pic_wizard.png</file>
     <file>sprites/ui/msg_lose.png</file>
     <file>sprites/ui/msg_win.png</file>
+    <file>sprites/ui/btn_play.png</file>
+    <file>sprites/ui/btn_map_editor.png</file>
+    <file>sprites/ui/logo.png</file>
   </qresource>
 </RCC>
