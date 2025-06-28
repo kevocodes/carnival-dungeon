@@ -12,6 +12,8 @@
 #include <QCoreApplication>
 #include <QRectF>
 #include <QHBoxLayout>
+#include <QStatusBar>
+#include <QGraphicsOpacityEffect>
 #include <cmath>
 
 GuiMainWindow::GuiMainWindow(QWidget *parent)
@@ -19,47 +21,94 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
       scene(new QGraphicsScene(this)),
       grid(new TriangularGrid(10, 10)),
       view(nullptr),
-      sidebar(new Sidebar(this))
+      sidebar(new Sidebar(this)),
+      viewContainer(nullptr),
+      viewStatusBar(nullptr),
+      viewBatteryLabel(nullptr),
+      viewTurnLabel(nullptr),
+      viewDisguiseLabel(nullptr)
 {
-  // 1) Vista y escena
+  // 1) Widget central + layout horizontal
   auto *central = new QWidget(this);
-
   central->setAutoFillBackground(true);
-  QPalette pal = central->palette();
-  pal.setColor(QPalette::Window, QColor("#38170f")); // mismo fondo oscuro
-  central->setPalette(pal);
-
+  {
+    QPalette pal = central->palette();
+    pal.setColor(QPalette::Window, QColor("#38170f"));
+    central->setPalette(pal);
+  }
   auto *h = new QHBoxLayout(central);
   h->setSpacing(0);
+  h->setContentsMargins(0, 0, 0, 0);
 
-  // sidebar a la izquierda
-  sidebar->setFixedWidth(int(260));
+  // 2) Sidebar a la izquierda
+  sidebar->setFixedWidth(260);
   h->addWidget(sidebar);
 
-  // el view ocupa el resto
+  // 3) Contenedor de la vista + statusbar
+  viewContainer = new QWidget(central);
+  auto *vlay = new QVBoxLayout(viewContainer);
+  vlay->setContentsMargins(0, 0, 0, 0);
+  vlay->setSpacing(0);
+
+  // 3a) ZoomableView
   view = new ZoomableView(scene, this);
   view->setBackgroundBrush(QBrush(QColor("#38170f")));
   view->setRenderHint(QPainter::Antialiasing, false);
-
   view->setFrameShape(QFrame::NoFrame);
   view->setFrameShadow(QFrame::Plain);
-
   view->viewport()->installEventFilter(this);
-  h->addWidget(view, /*stretch=*/1);
-  h->setContentsMargins(0, 0, 0, 0);
+  vlay->addWidget(view, /*stretch=*/1);
+
+  // 3b) StatusBar propio de la vista
+  viewStatusBar = new QStatusBar(viewContainer);
+  viewStatusBar->setSizeGripEnabled(false);
+  viewStatusBar->setContentsMargins(0, 0, 20, 0);
+  viewStatusBar->setStyleSheet(R"(
+      QStatusBar {
+        background-color: #38170f;
+        border: none;
+      }
+      QStatusBar QLabel {
+        color: #DDD;
+        font-weight: bold;
+        font-size: 10px;
+        }
+    )");
+  // Labels con iconos/textos
+  auto makeFaded = [](QLabel *lbl, qreal opacity)
+  {
+    auto *fx = new QGraphicsOpacityEffect(lbl);
+    fx->setOpacity(opacity); // 0.0…1.0
+    lbl->setGraphicsEffect(fx);
+  };
+
+  viewTurnLabel = new QLabel(viewStatusBar);
+  viewBatteryLabel = new QLabel(viewStatusBar);
+  viewDisguiseLabel = new QLabel(viewStatusBar);
+  makeFaded(viewTurnLabel, 0.3);
+  makeFaded(viewBatteryLabel, 0.3);
+  makeFaded(viewDisguiseLabel, 0.3);
+  viewStatusBar->addPermanentWidget(viewTurnLabel);
+  viewStatusBar->addPermanentWidget(viewBatteryLabel);
+  viewStatusBar->addPermanentWidget(viewDisguiseLabel);
+  vlay->addWidget(viewStatusBar);
+
+  h->addWidget(viewContainer, /*stretch=*/1);
+
   setCentralWidget(central);
 
-  // 2) Menús y HUD
+  // 4) Menús, sidebar y status inicial
   setupMenus();
   setupSidebar();
 
-  // 3) Cargar mapa por defecto
+  // 5) Cargar mapa por defecto
   currentMapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
   if (!loadLevel(currentMapPath))
   {
     QMessageBox::critical(this, "Error", "No se pudo cargar el mapa por defecto.");
   }
 
+  // 6) Fijar tamaño inicial
   resize(800, 600);
 }
 
@@ -68,14 +117,46 @@ GuiMainWindow::~GuiMainWindow()
   delete grid;
 }
 
-// ——— ACTUALIZAR TITULO Y HUD ———
-void GuiMainWindow::updateWindowTitle()
+void GuiMainWindow::updateViewStatusBar()
 {
-  setWindowTitle(
-      QString("SIMU PROYECTO – Batería: %1 – Disfraz: %2 – Turno: %3")
-          .arg(battery)
-          .arg(disguiseToString(currentDisguise))
-          .arg((turnCount % 2) == 0 ? "Par" : "Impar"));
+    // 1) Batería y turno siguen igual
+    viewBatteryLabel->setText(QString("🔋 %1").arg(battery));
+    viewTurnLabel->setText(
+        QString("🔄 %1").arg((turnCount % 2) == 0 ? "Par" : "Impar"));
+
+    // 2) Elegimos un emoji por cada Disguise
+    QString disguiseEmoji;
+    switch (currentDisguise) {
+        case Disguise::None:
+            disguiseEmoji = "👤";
+            break;
+        case Disguise::Knight:
+            disguiseEmoji = "🤺";
+            break;
+        case Disguise::Skull:
+            disguiseEmoji = "💀";
+            break;
+        case Disguise::Troll:
+            disguiseEmoji = "🧌";
+            break;
+        case Disguise::Viking:
+            disguiseEmoji = "🛡️";
+            break;
+        case Disguise::Wizard:
+            disguiseEmoji = "🧙";
+            break;
+        // añade tantos casos como tengas en tu enum Disguise
+        default:
+            disguiseEmoji = "?";
+            break;
+    }
+
+    // 3) Y mostramos emoji + nombre legible del disfraz
+    viewDisguiseLabel->setText(
+        QString("%1 %2")
+            .arg(disguiseEmoji)
+            .arg(disguiseToString(currentDisguise))
+    );
 }
 
 // Configura la barra de menús y conecta acciones
@@ -151,10 +232,10 @@ bool GuiMainWindow::loadLevel(const QString &path)
   currentDisguise = Disguise::None;
   turnCount = 0;
 
-  updateWindowTitle();
   setupPlayer();
   setupSidebar();
-  
+  updateViewStatusBar();
+
   view->centerOn(currentCell->tileItem);
 
   return true;
@@ -268,7 +349,6 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 
             // 3) Incrementamos turno y actualizamos HUD
             turnCount++;
-            updateWindowTitle();
 
             // 4) Refresca TODOS los tiles (celdas dinámicas, now-give → base_cell, muros, etc)
             grid->refreshTiles(turnCount);
@@ -325,6 +405,9 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
                         QPixmap(
                             QString(":/sprites/ui/pic_%1.png")
                                 .arg(disguiseKey(currentDisguise))));
+                    
+                    // 5) Actualizar título y statusbar
+                    updateViewStatusBar();
                   });
             }
 

@@ -33,6 +33,14 @@ private:
   Sidebar *sidebar;
   TriangleCell *currentCell = nullptr;
 
+  // Nuevo contenedor de la vista + statusbar
+  QWidget       *viewContainer;
+  QStatusBar    *viewStatusBar;
+  QLabel        *viewBatteryLabel;
+  QLabel        *viewTurnLabel;
+  QLabel        *viewDisguiseLabel;
+
+
   // --- Estado de juego ---
   bool gameOver = false;
   int battery = 50;
@@ -49,12 +57,17 @@ private:
   void updateWindowTitle();
 
   // --- Inicializadores ---
+  
+  // Inicializa la escena, vista y statusbar
+  void setupViewStatusBar();
+  void updateViewStatusBar();
 
   // Auxiliares para inicializar y pintar el nivel
   void setupMenus();
   void setupSidebar();
   bool loadLevel(const QString &path);
 
+  // Inicializa el sprite del jugador
   PlayerItem *player = nullptr; // puntero al sprite de jugador
   void setupPlayer();           // inicializa / reposiciona al jugador
   void updatePlayerSprite();    // cambiará el sprite según currentDisguise
