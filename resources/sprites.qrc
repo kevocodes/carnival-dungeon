@@ -111,5 +111,19 @@
     <!-- wall -->
     <file>sprites/scenario/wall/wall_down.png</file>
     <file>sprites/scenario/wall/wall_up.png</file>
+
+    <!-- UI -->
+    <file>sprites/ui/btn_battery.png</file>
+    <file>sprites/ui/btn_leave.png</file>
+    <file>sprites/ui/btn_load.png</file>
+    <file>sprites/ui/btn_reset_zoom.png</file>
+    <file>sprites/ui/btn_restart.png</file>
+    <file>sprites/ui/btn_solve.png</file>
+    <file>sprites/ui/pic_knight.png</file>
+    <file>sprites/ui/pic_main_character.png</file>
+    <file>sprites/ui/pic_skull.png</file>
+    <file>sprites/ui/pic_troll.png</file>
+    <file>sprites/ui/pic_viking.png</file>
+    <file>sprites/ui/pic_wizard.png</file>
   </qresource>
 </RCC>

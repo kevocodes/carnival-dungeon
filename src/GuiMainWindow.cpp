@@ -8,29 +8,50 @@
 
 #include <QMouseEvent>
 #include <QMessageBox>
-#include <QMenuBar>
 #include <QFileDialog>
 #include <QCoreApplication>
 #include <QRectF>
-#include <QStatusBar>
+#include <QHBoxLayout>
 #include <cmath>
 
 GuiMainWindow::GuiMainWindow(QWidget *parent)
     : QMainWindow(parent),
       scene(new QGraphicsScene(this)),
       grid(new TriangularGrid(10, 10)),
-      view(nullptr)
+      view(nullptr),
+      sidebar(new Sidebar(this))
 {
   // 1) Vista y escena
+  auto *central = new QWidget(this);
+
+  central->setAutoFillBackground(true);
+  QPalette pal = central->palette();
+  pal.setColor(QPalette::Window, QColor("#38170f")); // mismo fondo oscuro
+  central->setPalette(pal);
+
+  auto *h = new QHBoxLayout(central);
+  h->setSpacing(0);
+
+  // sidebar a la izquierda
+  sidebar->setFixedWidth(int(260));
+  h->addWidget(sidebar);
+
+  // el view ocupa el resto
   view = new ZoomableView(scene, this);
   view->setBackgroundBrush(QBrush(QColor("#38170f")));
   view->setRenderHint(QPainter::Antialiasing, false);
+
+  view->setFrameShape(QFrame::NoFrame);
+  view->setFrameShadow(QFrame::Plain);
+
   view->viewport()->installEventFilter(this);
-  setCentralWidget(view);
+  h->addWidget(view, /*stretch=*/1);
+  h->setContentsMargins(0, 0, 0, 0);
+  setCentralWidget(central);
 
   // 2) Menús y HUD
   setupMenus();
-  setupHUD();
+  setupSidebar();
 
   // 3) Cargar mapa por defecto
   currentMapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
@@ -47,35 +68,6 @@ GuiMainWindow::~GuiMainWindow()
   delete grid;
 }
 
-// ——— CREAR EL HUD ———
-void GuiMainWindow::setupHUD()
-{
-  // Creamos los labels
-  batteryLabel = new QLabel(this);
-  disguiseLabel = new QLabel(this);
-  turnLabel = new QLabel(this);
-
-  // Añadimos como widgets permanentes en la barra de estado
-  statusBar()->addPermanentWidget(batteryLabel);
-  statusBar()->addPermanentWidget(disguiseLabel);
-  statusBar()->addPermanentWidget(turnLabel);
-
-  // Pintamos la primera vez
-  updateHUD();
-}
-
-// ——— ACTUALIZAR HUD ———
-void GuiMainWindow::updateHUD()
-{
-  batteryLabel->setText(
-      QString("🔋 %1").arg(battery));
-  disguiseLabel->setText(
-      QString("🎭 %1").arg(disguiseToString(currentDisguise)));
-  turnLabel->setText(
-      QString("🔄 %1")
-          .arg((turnCount % 2) == 0 ? "Par" : "Impar"));
-}
-
 // ——— ACTUALIZAR TITULO Y HUD ———
 void GuiMainWindow::updateWindowTitle()
 {
@@ -84,28 +76,26 @@ void GuiMainWindow::updateWindowTitle()
           .arg(battery)
           .arg(disguiseToString(currentDisguise))
           .arg((turnCount % 2) == 0 ? "Par" : "Impar"));
-  updateHUD(); // <— refresca el HUD en cada cambio
 }
 
 // Configura la barra de menús y conecta acciones
 void GuiMainWindow::setupMenus()
 {
-  // Archivo → Cargar mapa…
-  auto *fileMenu = menuBar()->addMenu("Archivo");
-  QAction *loadAct = fileMenu->addAction("Cargar mapa…");
-  connect(loadAct, &QAction::triggered, this, &GuiMainWindow::loadMap);
+  // sidebar → slots
+  connect(sidebar, &Sidebar::solveRequested, this, &GuiMainWindow::showSolution);
+  connect(sidebar, &Sidebar::restartRequested, this, &GuiMainWindow::resetLevel);
+  connect(sidebar, &Sidebar::loadRequested, this, &GuiMainWindow::loadMap);
+  connect(sidebar, &Sidebar::resetZoomRequested, this, &GuiMainWindow::resetZoom);
+  connect(sidebar, &Sidebar::leaveRequested, qApp, &QCoreApplication::quit);
+}
 
-  // Nivel → Reiniciar nivel, Mostrar solución
-  auto *levelMenu = menuBar()->addMenu("Nivel");
-  QAction *resetAct = levelMenu->addAction("Reiniciar nivel");
-  connect(resetAct, &QAction::triggered, this, &GuiMainWindow::resetLevel);
-
-  QAction *solveAct = levelMenu->addAction("Mostrar solución");
-  connect(solveAct, &QAction::triggered, this, &GuiMainWindow::showSolution);
-
-  // Nueva acción: Reset Zoom
-  QAction *zoomResetAct = levelMenu->addAction("Reset Zoom");
-  connect(zoomResetAct, &QAction::triggered, this, &GuiMainWindow::resetZoom);
+void GuiMainWindow::setupSidebar()
+{
+  sidebar->setBattery(battery);
+  sidebar->setBatteryRange(battery);
+  sidebar->setPortrait(
+      QPixmap(QString(":/sprites/ui/pic_%1.png")
+                  .arg(disguiseKey(currentDisguise))));
 }
 
 // Carga un nivel desde fichero y lo inicializa
@@ -157,16 +147,16 @@ bool GuiMainWindow::loadLevel(const QString &path)
 
   // Reiniciar estado de juego
   gameOver = false;
-  battery = 100;
+  battery = 50;
   currentDisguise = Disguise::None;
   turnCount = 0;
-  
+
   updateWindowTitle();
   setupPlayer();
-
-  // Crear jugador, centrar la vista en la celda de inicio, conservando el zoom actual
-  setupPlayer();
+  setupSidebar();
+  
   view->centerOn(currentCell->tileItem);
+
   return true;
 }
 
@@ -269,6 +259,7 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
           {
             // 1) Consumimos un paso de batería
             battery--;
+            sidebar->setBattery(battery);
 
             // 2) Miramos si hay un disfraz aquí, pero NO lo aplicamos aún:
             bool willGetDisguise = (tc->givesDisguise != Disguise::None);
@@ -319,10 +310,21 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
                   300,                    // ms de la animación
                   this,                   // contexto
                   [this, pending, tc]() { // lambda que se ejecuta después
+                                          // 1) Asignar el nuevo disfraz
                     currentDisguise = pending;
                     tc->givesDisguise = Disguise::None;
+
+                    // 2) Refrescar tiles (el bloque ahora ya no “da” disfraz)
                     grid->refreshTiles(turnCount);
+
+                    // 3) Actualizar sprite del jugador
                     updatePlayerSprite();
+
+                    // 4) Actualizar retrato en el sidebar
+                    sidebar->setPortrait(
+                        QPixmap(
+                            QString(":/sprites/ui/pic_%1.png")
+                                .arg(disguiseKey(currentDisguise))));
                   });
             }
 
@@ -354,7 +356,8 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 // Crea el PlayerItem la primera vez o tras resetear nivel
 void GuiMainWindow::setupPlayer()
 {
-  if (player) {
+  if (player)
+  {
     scene->removeItem(player);
     delete player;
   }

@@ -19,6 +19,8 @@ add_executable(${PROJECT_NAME}
     src/ZoomableView.cpp
     src/AssetManager.cpp
     src/PlayerItem.cpp
+    src/Sidebar.cpp
+    src/BatteryWidget.cpp
     ${SPRITES}
 )
 

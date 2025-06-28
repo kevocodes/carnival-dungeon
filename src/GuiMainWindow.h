@@ -2,12 +2,12 @@
 #define GUIMAINWINDOW_H
 
 #include "PlayerItem.h"
-#include <QMainWindow>
-#include <QGraphicsScene>
-#include <QLabel> 
+#include "Sidebar.h"
+#include "ZoomableView.h"
 #include "TriangularGrid.h"
 #include "TriangleCell.h"
-#include "ZoomableView.h"
+#include <QGraphicsScene>
+#include <QMainWindow>
 
 class GuiMainWindow : public QMainWindow
 {
@@ -30,40 +30,34 @@ private:
   QGraphicsScene *scene;
   TriangularGrid *grid;
   ZoomableView *view;
+  Sidebar *sidebar;
   TriangleCell *currentCell = nullptr;
-  QLabel*         batteryLabel;    // HUD: batería
-  QLabel*         disguiseLabel;   // HUD: disfraz
-  QLabel*         turnLabel;       // HUD: turno
 
   // --- Estado de juego ---
   bool gameOver = false;
-  int battery = 100;
-  Disguise currentDisguise = Disguise::None;
+  int battery = 50;
   int turnCount = 0;
+  Disguise currentDisguise = Disguise::None;
 
-  QString currentMapPath;  // ruta del mapa cargado
+  QString currentMapPath; // ruta del mapa cargado
 
   // --- Lógica de juego ---
 
-  // Resalta la celda actual (blanco→base, amarillo→actual)
-  void highlightCell(TriangleCell *cell);
   // Movimiento permitido solo entre vecinos
   bool canMoveTo(TriangleCell *dest);
   // Actualizar titulo con la bateria
   void updateWindowTitle();
-  // Actualiza el HUD con la bateria, disfraz y turno
-  void updateHUD();
 
   // --- Inicializadores ---
 
   // Auxiliares para inicializar y pintar el nivel
   void setupMenus();
-  void setupHUD();  
-  bool loadLevel(const QString& path);
+  void setupSidebar();
+  bool loadLevel(const QString &path);
 
-  PlayerItem* player = nullptr;    // puntero al sprite de jugador
-  void setupPlayer();               // inicializa / reposiciona al jugador
-  void updatePlayerSprite();          // cambiará el sprite según currentDisguise
+  PlayerItem *player = nullptr; // puntero al sprite de jugador
+  void setupPlayer();           // inicializa / reposiciona al jugador
+  void updatePlayerSprite();    // cambiará el sprite según currentDisguise
 };
 
 #endif // GUIMAINWINDOW_H
