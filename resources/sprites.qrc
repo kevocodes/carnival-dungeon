@@ -125,5 +125,7 @@
     <file>sprites/ui/pic_troll.png</file>
     <file>sprites/ui/pic_viking.png</file>
     <file>sprites/ui/pic_wizard.png</file>
+    <file>sprites/ui/msg_lose.png</file>
+    <file>sprites/ui/msg_win.png</file>
   </qresource>
 </RCC>

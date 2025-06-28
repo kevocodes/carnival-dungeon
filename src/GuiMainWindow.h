@@ -8,6 +8,7 @@
 #include "TriangleCell.h"
 #include <QGraphicsScene>
 #include <QMainWindow>
+#include <QGraphicsPixmapItem>
 
 class GuiMainWindow : public QMainWindow
 {
@@ -28,6 +29,8 @@ private slots:
 private:
   // --- UI principal ---
   QGraphicsScene *scene;
+  QGraphicsPixmapItem *endBannerItem = nullptr;
+  QLabel* endBannerLabel = nullptr;
   TriangularGrid *grid;
   ZoomableView *view;
   Sidebar *sidebar;
@@ -53,13 +56,15 @@ private:
 
   // Movimiento permitido solo entre vecinos
   bool canMoveTo(TriangleCell *dest);
-  // Actualizar titulo con la bateria
-  void updateWindowTitle();
+
+  // Muestra el banner de fin de juego
+  void showEndBanner(bool victory);
+  // Reposiciona el banner de fin de juego
+  void repositionBanner();
 
   // --- Inicializadores ---
   
   // Inicializa la escena, vista y statusbar
-  void setupViewStatusBar();
   void updateViewStatusBar();
 
   // Auxiliares para inicializar y pintar el nivel

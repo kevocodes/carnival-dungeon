@@ -14,6 +14,7 @@
 #include <QHBoxLayout>
 #include <QStatusBar>
 #include <QGraphicsOpacityEffect>
+#include <QPixmap>
 #include <cmath>
 
 GuiMainWindow::GuiMainWindow(QWidget *parent)
@@ -52,6 +53,12 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
 
   // 3a) ZoomableView
   view = new ZoomableView(scene, this);
+
+  // ——— Overlay para el banner ———
+  endBannerLabel = new QLabel(view->viewport());
+  endBannerLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+  endBannerLabel->setVisible(false);
+
   view->setBackgroundBrush(QBrush(QColor("#38170f")));
   view->setRenderHint(QPainter::Antialiasing, false);
   view->setFrameShape(QFrame::NoFrame);
@@ -119,44 +126,44 @@ GuiMainWindow::~GuiMainWindow()
 
 void GuiMainWindow::updateViewStatusBar()
 {
-    // 1) Batería y turno siguen igual
-    viewBatteryLabel->setText(QString("🔋 %1").arg(battery));
-    viewTurnLabel->setText(
-        QString("🔄 %1").arg((turnCount % 2) == 0 ? "Par" : "Impar"));
+  // 1) Batería y turno siguen igual
+  viewBatteryLabel->setText(QString("🔋 %1").arg(battery));
+  viewTurnLabel->setText(
+      QString("🔄 %1").arg((turnCount % 2) == 0 ? "Par" : "Impar"));
 
-    // 2) Elegimos un emoji por cada Disguise
-    QString disguiseEmoji;
-    switch (currentDisguise) {
-        case Disguise::None:
-            disguiseEmoji = "👤";
-            break;
-        case Disguise::Knight:
-            disguiseEmoji = "🤺";
-            break;
-        case Disguise::Skull:
-            disguiseEmoji = "💀";
-            break;
-        case Disguise::Troll:
-            disguiseEmoji = "🧌";
-            break;
-        case Disguise::Viking:
-            disguiseEmoji = "🛡️";
-            break;
-        case Disguise::Wizard:
-            disguiseEmoji = "🧙";
-            break;
-        // añade tantos casos como tengas en tu enum Disguise
-        default:
-            disguiseEmoji = "?";
-            break;
-    }
+  // 2) Elegimos un emoji por cada Disguise
+  QString disguiseEmoji;
+  switch (currentDisguise)
+  {
+  case Disguise::None:
+    disguiseEmoji = "👤";
+    break;
+  case Disguise::Knight:
+    disguiseEmoji = "🤺";
+    break;
+  case Disguise::Skull:
+    disguiseEmoji = "💀";
+    break;
+  case Disguise::Troll:
+    disguiseEmoji = "🧌";
+    break;
+  case Disguise::Viking:
+    disguiseEmoji = "🛡️";
+    break;
+  case Disguise::Wizard:
+    disguiseEmoji = "🧙";
+    break;
+  // añade tantos casos como tengas en tu enum Disguise
+  default:
+    disguiseEmoji = "?";
+    break;
+  }
 
-    // 3) Y mostramos emoji + nombre legible del disfraz
-    viewDisguiseLabel->setText(
-        QString("%1 %2")
-            .arg(disguiseEmoji)
-            .arg(disguiseToString(currentDisguise))
-    );
+  // 3) Y mostramos emoji + nombre legible del disfraz
+  viewDisguiseLabel->setText(
+      QString("%1 %2")
+          .arg(disguiseEmoji)
+          .arg(disguiseToString(currentDisguise)));
 }
 
 // Configura la barra de menús y conecta acciones
@@ -185,6 +192,17 @@ bool GuiMainWindow::loadLevel(const QString &path)
   auto *newGrid = MapLoader::loadFromFile(path);
   if (!newGrid)
     return false;
+
+  if (endBannerLabel)
+    endBannerLabel->setVisible(false);
+
+  // Si ya hay un banner anterior, lo quitamos
+  if (endBannerItem)
+  {
+    scene->removeItem(endBannerItem);
+    delete endBannerItem;
+    endBannerItem = nullptr;
+  }
 
   // ——— PRIMERO: Destruyo mi sprite si existe ———
   if (player)
@@ -311,6 +329,11 @@ bool GuiMainWindow::canMoveTo(TriangleCell *dest)
 
 bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 {
+  if (obj == view->viewport() && ev->type() == QEvent::Resize)
+  {
+    repositionBanner();
+  }
+
   // Si estamos en modo pan (la manita), no procesamos clics como movimiento
   if (view && view->dragMode() == QGraphicsView::ScrollHandDrag)
     return false;
@@ -349,6 +372,7 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 
             // 3) Incrementamos turno y actualizamos HUD
             turnCount++;
+            updateViewStatusBar();
 
             // 4) Refresca TODOS los tiles (celdas dinámicas, now-give → base_cell, muros, etc)
             grid->refreshTiles(turnCount);
@@ -405,7 +429,7 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
                         QPixmap(
                             QString(":/sprites/ui/pic_%1.png")
                                 .arg(disguiseKey(currentDisguise))));
-                    
+
                     // 5) Actualizar título y statusbar
                     updateViewStatusBar();
                   });
@@ -418,12 +442,12 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
             if (tc->isGoal)
             {
               gameOver = true;
-              QMessageBox::information(this, "¡Victoria!", "¡Has alcanzado la meta!");
+              showEndBanner(true);
             }
             else if (battery == 0)
             {
               gameOver = true;
-              QMessageBox::warning(this, "Batería agotada", "Se acabó la batería.");
+              showEndBanner(false);
             }
             return true;
           }
@@ -467,4 +491,31 @@ void GuiMainWindow::updatePlayerSprite()
   // Opcional: ajusta su pixmap actual a la pose idle
   player->setPixmap(
       AssetManager::characterFrames(disguiseKey(currentDisguise) + "_iddle")[0]);
+}
+
+
+void GuiMainWindow::showEndBanner(bool victory)
+{
+  // 1) elige recurso
+  const char *res = victory
+                        ? ":/sprites/ui/msg_win.png"
+                        : ":/sprites/ui/msg_lose.png";
+  QPixmap pix(res);
+
+  // 2) cámbialo en el label
+  endBannerLabel->setPixmap(pix);
+  endBannerLabel->setFixedSize(pix.size());
+  endBannerLabel->setVisible(true);
+
+  // 3) y posiciónalo
+  repositionBanner();
+}
+
+void GuiMainWindow::repositionBanner() {
+  if (!endBannerLabel->isVisible()) return;
+  const QSize  pw = endBannerLabel->size();              // 325×120
+  const QSize  vw = view->viewport()->size();            // tamaño actual de la ventana de escena
+  // centrar en viewport
+  endBannerLabel->move((vw.width() - pw.width())/2,
+                       (vw.height() - pw.height())/2);
 }
