@@ -21,6 +21,7 @@ add_executable(${PROJECT_NAME}
     src/PlayerItem.cpp
     src/Sidebar.cpp
     src/BatteryWidget.cpp
+    src/GridSolver.cpp
     ${SPRITES}
 )
 
