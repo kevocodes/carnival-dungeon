@@ -13,7 +13,7 @@
 1. Instala dependencias:
    ```bash
    sudo apt update
-   sudo apt install -y qtcreator qtbase5-dev qt5-qmake cmake
+   sudo apt install -y qtcreator qtbase5-dev qt5-qmake cmake libqt5multimedia5-plugins
    ```
 2. Crea y entra al directorio de compilación:
    ```bash

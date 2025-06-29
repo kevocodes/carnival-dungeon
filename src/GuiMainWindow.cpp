@@ -78,9 +78,10 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
       QStatusBar QLabel {
         color: #DDD;
         font-weight: bold;
-        font-size: 10px;
+        font-size: 12px;
         }
     )");
+
   // Labels con iconos/textos
   auto makeFaded = [](QLabel *lbl, qreal opacity)
   {
@@ -98,6 +99,7 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
   viewStatusBar->addPermanentWidget(viewTurnLabel);
   viewStatusBar->addPermanentWidget(viewBatteryLabel);
   viewStatusBar->addPermanentWidget(viewDisguiseLabel);
+
   vlay->addWidget(viewStatusBar);
 
   h->addWidget(viewContainer, /*stretch=*/1);
@@ -108,15 +110,13 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
   setupMenus();
   setupSidebar();
 
-  // 5) Cargar mapa por defecto
-  currentMapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
-  if (!loadLevel(currentMapPath))
+  // 5) Ruta y carga del mapa por defecto
+  defaultMapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
+  currentMapPath = defaultMapPath;
+  if (!loadLevel(defaultMapPath))
   {
     QMessageBox::critical(this, "Error", "No se pudo cargar el mapa por defecto.");
   }
-
-  // 6) Fijar tamaño inicial
-  resize(800, 600);
 }
 
 GuiMainWindow::~GuiMainWindow()
@@ -174,7 +174,7 @@ void GuiMainWindow::setupMenus()
   connect(sidebar, &Sidebar::restartRequested, this, &GuiMainWindow::resetLevel);
   connect(sidebar, &Sidebar::loadRequested, this, &GuiMainWindow::loadMap);
   connect(sidebar, &Sidebar::resetZoomRequested, this, &GuiMainWindow::resetZoom);
-  connect(sidebar, &Sidebar::leaveRequested, qApp, &QCoreApplication::quit);
+  connect(sidebar, &Sidebar::leaveRequested, this, &GuiMainWindow::leaveGame);
 }
 
 void GuiMainWindow::setupSidebar()
@@ -189,9 +189,41 @@ void GuiMainWindow::setupSidebar()
 // Carga un nivel desde fichero y lo inicializa
 bool GuiMainWindow::loadLevel(const QString &path)
 {
+  // 1) Cargar el grid desde disco
   auto *newGrid = MapLoader::loadFromFile(path);
   if (!newGrid)
+  {
+    // si no se cumple, avisamos y no cargamos
+    QMessageBox::warning(this, "Error", "El mapa no tiene la estructura correcta.");
     return false;
+  }
+
+  // 2) Validación: debe haber exactamente UNA start y UNA goal
+  int countS = 0, countG = 0;
+  for (int r = 0; r < newGrid->rows; ++r)
+  {
+    for (int c = 0; c < newGrid->cols; ++c)
+    {
+      const TriangleCell *tc = newGrid->grid[r][c];
+      if (tc->isStart)
+        ++countS;
+      if (tc->isGoal)
+        ++countG;
+    }
+  }
+  if (countS != 1 || countG != 1)
+  {
+    // si no se cumple, avisamos y no cargamos
+    QMessageBox::warning(
+        this,
+        "Mapa inválido",
+        QString("El mapa debe tener exactamente 1 inicio y 1 fin.\n"
+                "Encontrados: %1 inicios y %2 fines.")
+            .arg(countS)
+            .arg(countG));
+    delete newGrid;
+    return false;
+  }
 
   if (endBannerLabel)
     endBannerLabel->setVisible(false);
@@ -493,7 +525,6 @@ void GuiMainWindow::updatePlayerSprite()
       AssetManager::characterFrames(disguiseKey(currentDisguise) + "_iddle")[0]);
 }
 
-
 void GuiMainWindow::showEndBanner(bool victory)
 {
   // 1) elige recurso
@@ -511,11 +542,28 @@ void GuiMainWindow::showEndBanner(bool victory)
   repositionBanner();
 }
 
-void GuiMainWindow::repositionBanner() {
-  if (!endBannerLabel->isVisible()) return;
-  const QSize  pw = endBannerLabel->size();              // 325×120
-  const QSize  vw = view->viewport()->size();            // tamaño actual de la ventana de escena
+void GuiMainWindow::repositionBanner()
+{
+  if (!endBannerLabel->isVisible())
+    return;
+  const QSize pw = endBannerLabel->size();   // 325×120
+  const QSize vw = view->viewport()->size(); // tamaño actual de la ventana de escena
   // centrar en viewport
-  endBannerLabel->move((vw.width() - pw.width())/2,
-                       (vw.height() - pw.height())/2);
+  endBannerLabel->move((vw.width() - pw.width()) / 2,
+                       (vw.height() - pw.height()) / 2);
+}
+
+void GuiMainWindow::resetGame()
+{
+  // Volver a cargar TODO desde el mapa por defecto
+  currentMapPath = defaultMapPath;
+  loadLevel(defaultMapPath);
+}
+
+void GuiMainWindow::leaveGame()
+{
+  // Reinicia completamente la partida
+  resetGame();
+  // Emite la señal para que el QStackedWidget vuelva al índice 0
+  emit backToMenuRequested();
 }

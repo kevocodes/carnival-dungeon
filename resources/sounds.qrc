@@ -1,0 +1,20 @@
+<RCC>
+  <qresource prefix="/">
+    <!-- SFX -->
+    <file>sounds/sfx/accept.wav</file>
+    <file>sounds/sfx/cancel.wav</file>
+    <file>sounds/sfx/select.wav</file>
+    <file>sounds/sfx/alert.wav</file>
+    <file>sounds/sfx/bonus.wav</file>
+    <file>sounds/sfx/gameOver.wav</file>
+    <file>sounds/sfx/grass.wav</file>
+    <file>sounds/sfx/move.wav</file>
+    <file>sounds/sfx/success.wav</file>
+
+    <!-- Music -->
+    <file>sounds/music/menu/peaceful.ogg</file>
+    <file>sounds/music/game/ascension.ogg</file>
+    <file>sounds/music/game/dungeon.ogg</file>
+    <file>sounds/music/game/ruins.ogg</file>
+  </qresource>
+</RCC>

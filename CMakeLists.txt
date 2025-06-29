@@ -6,9 +6,12 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
 
-find_package(Qt5 COMPONENTS Widgets REQUIRED)
+# Ahora buscamos Widgets **y** Multimedia
+find_package(Qt5 COMPONENTS Widgets Multimedia REQUIRED)
 
 qt5_add_resources(SPRITES resources/sprites.qrc)
+qt5_add_resources(FONTS   resources/fonts.qrc)
+qt5_add_resources(SOUNDS  resources/sounds.qrc)
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
@@ -21,11 +24,21 @@ add_executable(${PROJECT_NAME}
     src/PlayerItem.cpp
     src/Sidebar.cpp
     src/BatteryWidget.cpp
+    src/StartScreen.cpp
+    src/MapEditor.cpp
+    src/SoundManager.cpp
     ${SPRITES}
+    ${FONTS}
+    ${SOUNDS}
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE src)
-target_link_libraries(${PROJECT_NAME} Qt5::Widgets)
+
+# Linkeamos Widgets **y** Multimedia
+target_link_libraries(${PROJECT_NAME}
+    Qt5::Widgets
+    Qt5::Multimedia
+)
 
 # Crea el directorio de destino
 file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/maps")

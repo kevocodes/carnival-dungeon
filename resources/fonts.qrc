@@ -1,0 +1,6 @@
+<RCC>
+  <qresource prefix="/">
+    <file>fonts/MinimalPixel.ttf</file>
+    <file>fonts/MinimalPixelv2.ttf</file>
+  </qresource>
+</RCC>
