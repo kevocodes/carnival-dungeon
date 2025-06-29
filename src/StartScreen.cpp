@@ -1,4 +1,5 @@
 #include "StartScreen.h"
+#include "SoundManager.h"
 #include <QVBoxLayout>
 #include <QPalette>
 #include <QIcon>
@@ -6,6 +7,9 @@
 StartScreen::StartScreen(QWidget *parent)
   : QWidget(parent)
 {
+  // — Preparamos el sonido de “Accept”
+  SoundManager &soundManager = SoundManager::instance();
+  
   // fondo oscuro
   setAutoFillBackground(true);
   QPalette pal = palette();
@@ -32,8 +36,14 @@ StartScreen::StartScreen(QWidget *parent)
   btnPlay->setIconSize(QSize(234,46));
   btnPlay->setFixedSize(234,46);
   btnPlay->setFlat(true);
-  connect(btnPlay, &QPushButton::clicked,
-          this, &StartScreen::playRequested);
+  // 1) primero el sonido
+  // 2) luego la señal de navegación
+  connect(btnPlay, &QPushButton::clicked, this, [&]() {
+      soundManager.playSfx(Sfx::Accept);
+      emit playRequested();
+  });
+
+
   lay->addWidget(btnPlay, 0, Qt::AlignHCenter);
 
   // — Botón Map Editor —
@@ -42,8 +52,12 @@ StartScreen::StartScreen(QWidget *parent)
   btnEditor->setIconSize(QSize(234,46));
   btnEditor->setFixedSize(234,46);
   btnEditor->setFlat(true);
-  connect(btnEditor, &QPushButton::clicked,
-          this, &StartScreen::mapEditorRequested);
+  // 1) primero el sonido
+  // 2) luego la señal de navegación
+  connect(btnEditor, &QPushButton::clicked, this, [&]() {
+    soundManager.playSfx(Sfx::Accept);
+    emit mapEditorRequested();
+  });
   lay->addWidget(btnEditor, 0, Qt::AlignHCenter);
 
   lay->addStretch();

@@ -6,10 +6,14 @@
 #include "StartScreen.h"
 #include "GuiMainWindow.h"
 #include "MapEditor.h"
+#include "SoundManager.h"
 
 int main(int argc, char *argv[])
 {
   QApplication app(argc, argv);
+
+  SoundManager &soundManager = SoundManager::instance();
+  // soundManager.playMusic(MusicMood::MainMenu);
 
   int fontId = QFontDatabase::addApplicationFont(":/fonts/MinimalPixelv2.ttf");
   if (fontId < 0)
