@@ -99,7 +99,7 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
   viewStatusBar->addPermanentWidget(viewTurnLabel);
   viewStatusBar->addPermanentWidget(viewBatteryLabel);
   viewStatusBar->addPermanentWidget(viewDisguiseLabel);
-  
+
   vlay->addWidget(viewStatusBar);
 
   h->addWidget(viewContainer, /*stretch=*/1);
@@ -189,9 +189,41 @@ void GuiMainWindow::setupSidebar()
 // Carga un nivel desde fichero y lo inicializa
 bool GuiMainWindow::loadLevel(const QString &path)
 {
+  // 1) Cargar el grid desde disco
   auto *newGrid = MapLoader::loadFromFile(path);
   if (!newGrid)
+  {
+    // si no se cumple, avisamos y no cargamos
+    QMessageBox::warning(this, "Error", "El mapa no tiene la estructura correcta.");
     return false;
+  }
+
+  // 2) Validación: debe haber exactamente UNA start y UNA goal
+  int countS = 0, countG = 0;
+  for (int r = 0; r < newGrid->rows; ++r)
+  {
+    for (int c = 0; c < newGrid->cols; ++c)
+    {
+      const TriangleCell *tc = newGrid->grid[r][c];
+      if (tc->isStart)
+        ++countS;
+      if (tc->isGoal)
+        ++countG;
+    }
+  }
+  if (countS != 1 || countG != 1)
+  {
+    // si no se cumple, avisamos y no cargamos
+    QMessageBox::warning(
+        this,
+        "Mapa inválido",
+        QString("El mapa debe tener exactamente 1 inicio y 1 fin.\n"
+                "Encontrados: %1 inicios y %2 fines.")
+            .arg(countS)
+            .arg(countG));
+    delete newGrid;
+    return false;
+  }
 
   if (endBannerLabel)
     endBannerLabel->setVisible(false);

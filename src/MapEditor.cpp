@@ -367,9 +367,22 @@ void MapEditor::saveLevel()
     return;
   }
 
-  QString fn = QFileDialog::getSaveFileName(this, "Save Map", QDir::homePath(), "Map Files (*.map)");
+  // Abrir diálogo de guardado
+  QString fn = QFileDialog::getSaveFileName(
+      this,
+      "Save Map",
+      QDir::homePath(),
+      "Map Files (*.map)");
   if (fn.isEmpty())
     return;
+
+  // Si el usuario no escribió “.map”, añádelo automáticamente
+  if (!fn.endsWith(".map", Qt::CaseInsensitive))
+  {
+    fn += ".map";
+  }
+
+  // Ahora fn acaba en .map sí o sí
   QFile f(fn);
   if (!f.open(QIODevice::WriteOnly | QIODevice::Text))
   {
@@ -377,6 +390,7 @@ void MapEditor::saveLevel()
     return;
   }
   QTextStream out(&f);
+
   for (int r = 0; r < grid_->rows; ++r)
   {
     for (int c = 0; c < grid_->cols; ++c)
