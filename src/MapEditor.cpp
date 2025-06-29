@@ -44,6 +44,7 @@ MapEditor::MapEditor(QWidget *parent)
 
     // — Paleta de brushes —
     paletteGroup_ = new QButtonGroup(this);
+    paletteGroup_->setExclusive(true);
     buildPalette();
     ctrlLayout_->addStretch();
 
@@ -265,14 +266,18 @@ void MapEditor::resetEditor()
 
 void MapEditor::onBackClicked()
 {
-    // 1) Resetea el editor a su estado inicial
-    spinSize_->setValue(10);  // o el tamaño por defecto que quieras
-    newMap();                 // vuelve a crear el grid
-    // limpia selección de pincel, opcional:
-    if (auto b = paletteGroup_->checkedButton())
-        b->setChecked(false);
-    currentBrush_ = B_Base;
+  // 1) Reset completo del editor
+  spinSize_->setValue(10);
+  newMap();
+  currentBrush_ = B_Base;
 
-    // 2) Emite la señal para que el QStackedWidget muestre el menú
-    emit backToMenuRequested();
+  // 2) Deseleccionamos _todos_ los botones _visualmente_
+  paletteGroup_->setExclusive(false);
+  for (auto *btn : paletteGroup_->buttons()) {
+    btn->setChecked(false);
+  }
+  paletteGroup_->setExclusive(true);
+
+  // 3) Emitimos la señal para volver al menú
+  emit backToMenuRequested();
 }
