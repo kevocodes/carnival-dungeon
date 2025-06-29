@@ -81,31 +81,32 @@ void MapEditor::buildPalette()
     auto *grpD = new QGroupBox("Disguise Cells");
     auto *layD = new QHBoxLayout(grpD);
 
-    auto addBtn = [&](QHBoxLayout *lay, Brush b, const QString &key){
-        QToolButton *btn = new QToolButton;
-        btn->setIcon(QIcon(AssetManager::tilePixmap(key)));
-        btn->setIconSize(QSize(32,32));
-        btn->setCheckable(true);
-        paletteGroup_->addButton(btn, int(b));
-        lay->addWidget(btn);
+    auto addBtn = [&](QHBoxLayout *lay, Brush b, const QString &key, const QString &tip){
+      QToolButton *btn = new QToolButton;
+      btn->setIcon(QIcon(AssetManager::tilePixmap(key)));
+      btn->setIconSize(QSize(32, 32));
+      btn->setCheckable(true);
+      btn->setToolTip(tip);
+      paletteGroup_->addButton(btn, int(b));
+      lay->addWidget(btn);
     };
 
     // Structural
-    addBtn(layS, B_Start,                "start_up");
-    addBtn(layS, B_Goal,                 "goal_up");
-    addBtn(layS, B_Base,                 "base_cell_up");
-    addBtn(layS, B_Wall,                 "wall_up");
-    addBtn(layS, B_ChangingWall,         "changing_wall_up");
-    addBtn(layS, B_InactiveChangingWall, "changing_wall_inactive_up");
+    addBtn(layS, B_Start,                "start_up", "Map start cell");
+    addBtn(layS, B_Goal,                 "goal_up", "Map goal cell");
+    addBtn(layS, B_Base,                 "base_cell_up", "Base cell (free)");
+    addBtn(layS, B_Wall,                 "wall_up", "Wall (blocks movement)");
+    addBtn(layS, B_ChangingWall,         "changing_wall_up", "Changing wall (even turns)");
+    addBtn(layS, B_InactiveChangingWall, "changing_wall_inactive_up", "Changing wall (odd turns)");
     // Disguise
-    addBtn(layD, D_GiveKnight,  "give_knight_up");
-    addBtn(layD, D_GiveSkull,   "give_skull_up");
-    addBtn(layD, D_GiveTroll,   "give_troll_up");
-    addBtn(layD, D_GiveViking,  "give_viking_up");
-    addBtn(layD, D_ReqKnight,   "requires_knight_up");
-    addBtn(layD, D_ReqSkull,    "requires_skull_up");
-    addBtn(layD, D_ReqTroll,    "requires_troll_up");
-    addBtn(layD, D_ReqViking,   "requires_viking_up");
+    addBtn(layD, D_GiveKnight,  "give_knight_up", "Gives knight disguise");
+    addBtn(layD, D_GiveSkull,   "give_skull_up", "Gives skull disguise");
+    addBtn(layD, D_GiveTroll,   "give_troll_up", "Gives troll disguise");
+    addBtn(layD, D_GiveViking,  "give_viking_up", "Gives viking disguise");
+    addBtn(layD, D_ReqKnight,   "requires_knight_up", "Requires knight disguise");
+    addBtn(layD, D_ReqSkull,    "requires_skull_up", "Requires skull disguise");
+    addBtn(layD, D_ReqTroll,    "requires_troll_up", "Requires troll disguise");
+    addBtn(layD, D_ReqViking,   "requires_viking_up", "Requires viking disguise");
 
     ctrlLayout_->addWidget(grpS);
     ctrlLayout_->addWidget(grpD);
