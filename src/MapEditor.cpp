@@ -1,7 +1,6 @@
 #include "MapEditor.h"
 #include "MapLoader.h"
 #include "AssetManager.h"
-#include "ScaleConfig.h"      // Para TILE_SIDE
 #include "TriangleCell.h"
 
 #include <QHBoxLayout>
@@ -66,7 +65,7 @@ MapEditor::MapEditor(QWidget *parent)
     connect(btnSave_,      &QPushButton::clicked,     this, &MapEditor::saveLevel);
     connect(btnLoad_,      &QPushButton::clicked,     this, &MapEditor::loadLevel);
     connect(btnResetZoom_, &QPushButton::clicked,     view_, &ZoomableView::resetTransform);
-    connect(btnBack_,      &QPushButton::clicked,     this, &MapEditor::backToMenuRequested);
+    connect(btnBack_,      &QPushButton::clicked,     this, &MapEditor::onBackClicked);
     connect(paletteGroup_, QOverload<int>::of(&QButtonGroup::idClicked),
             this, &MapEditor::selectBrush);
 
@@ -246,4 +245,34 @@ void MapEditor::centerScene()
     scene_->setSceneRect(bounds);
     view_->resetTransform();
     view_->centerOn(bounds.center());
+}
+
+void MapEditor::resetEditor()
+{
+    // 1) Vuelve el tamaño al valor por defecto
+    static constexpr int DEFAULT_SIZE = 10;
+    spinSize_->setValue(DEFAULT_SIZE);
+
+    // 2) Limpia cualquier brush seleccionado
+    currentBrush_ = B_Base;
+    for (auto *btn : paletteGroup_->buttons()) {
+        btn->setChecked(false);
+    }
+
+    // 3) Y vuelve a generar el mapa limpio
+    newMap();
+}
+
+void MapEditor::onBackClicked()
+{
+    // 1) Resetea el editor a su estado inicial
+    spinSize_->setValue(10);  // o el tamaño por defecto que quieras
+    newMap();                 // vuelve a crear el grid
+    // limpia selección de pincel, opcional:
+    if (auto b = paletteGroup_->checkedButton())
+        b->setChecked(false);
+    currentBrush_ = B_Base;
+
+    // 2) Emite la señal para que el QStackedWidget muestre el menú
+    emit backToMenuRequested();
 }

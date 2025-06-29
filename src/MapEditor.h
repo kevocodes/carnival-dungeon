@@ -15,64 +15,71 @@
 
 static constexpr int MAX_MAP_SIZE = 50;
 
-class MapEditor : public QWidget {
-    Q_OBJECT
+class MapEditor : public QWidget
+{
+  Q_OBJECT
 
 public:
-    explicit MapEditor(QWidget *parent = nullptr);
+  explicit MapEditor(QWidget *parent = nullptr);
+
+public slots:
+  /// Llamar cada vez que quieras reiniciar TODO el editor a su estado original
+  void resetEditor();
 
 signals:
-    void backToMenuRequested();
+  void backToMenuRequested();
 
 private slots:
-    void newMap();
-    void saveLevel();
-    void loadLevel();
-    void selectBrush(int id);
-    void onViewportClick(const QPointF &scenePt);
+  void newMap();
+  void saveLevel();
+  void loadLevel();
+  void selectBrush(int id);
+  void onViewportClick(const QPointF &scenePt);
+   void onBackClicked();
 
 protected:
-    bool eventFilter(QObject *obj, QEvent *ev) override;
+  bool eventFilter(QObject *obj, QEvent *ev) override;
 
 private:
-    enum Brush {
-        B_Start,
-        B_Goal,
-        B_Base,
-        B_Wall,
-        B_ChangingWall,
-        B_InactiveChangingWall,
-        D_GiveKnight,
-        D_GiveSkull,
-        D_GiveTroll,
-        D_GiveViking,
-        D_ReqKnight,
-        D_ReqSkull,
-        D_ReqTroll,
-        D_ReqViking
-    };
+  enum Brush
+  {
+    B_Start,
+    B_Goal,
+    B_Base,
+    B_Wall,
+    B_ChangingWall,
+    B_InactiveChangingWall,
+    D_GiveKnight,
+    D_GiveSkull,
+    D_GiveTroll,
+    D_GiveViking,
+    D_ReqKnight,
+    D_ReqSkull,
+    D_ReqTroll,
+    D_ReqViking
+  };
 
-    void buildPalette();
-    void applyBrushToCell(TriangleCell *tc);
-    void centerScene();
+  void buildPalette();
+  void applyBrushToCell(TriangleCell *tc);
+  void centerScene();
 
-    // Layout controles
-    QVBoxLayout    *ctrlLayout_;
-    QSpinBox       *spinSize_;
-    QPushButton    *btnNew_;
-    QPushButton    *btnSave_;
-    QPushButton    *btnLoad_;
-    QPushButton    *btnResetZoom_;
-    QPushButton    *btnBack_;
-    QButtonGroup   *paletteGroup_;
+  // Layout controles
+  QVBoxLayout *ctrlLayout_;
+  QSpinBox *spinSize_;
+  QPushButton *btnNew_;
+  QPushButton *btnSave_;
+  QPushButton *btnLoad_;
+  QPushButton *btnResetZoom_;
+  QPushButton *btnBack_;
+  QButtonGroup *paletteGroup_;
 
-    // Vista y escena
-    QGraphicsScene *scene_;
-    ZoomableView   *view_;
+  // Vista y escena
+  QGraphicsScene *scene_;
+  ZoomableView *view_;
 
-    // Estado del mapa
-    TriangularGrid *grid_;
-    Brush           currentBrush_;
+  // Estado del mapa
+  TriangularGrid *grid_;
+  Brush currentBrush_;
 };
 
 #endif // MAPEDITOR_H
