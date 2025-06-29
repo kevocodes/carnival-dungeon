@@ -77,13 +77,12 @@ MapEditor::MapEditor(QWidget *parent)
       currentBrush_(B_Base)
 {
 
-  
   // — Columna de controles —
   ctrlLayout_ = new QVBoxLayout;
   spinSize_ = new QSpinBox;
   spinSize_->setRange(1, MAX_MAP_SIZE);
   spinSize_->setValue(10);
-  
+
   ctrlLayout_->addStretch();
 
   btnNew_ = new QPushButton("New Map");
@@ -109,8 +108,12 @@ MapEditor::MapEditor(QWidget *parent)
 
   // — Paleta de brushes —
   paletteGroup_ = new QButtonGroup(this);
-  paletteGroup_->setExclusive(true);
   buildPalette();
+
+  if (auto *baseBtn = paletteGroup_->button(int(B_Base)))
+  {
+    baseBtn->setChecked(true);
+  }
 
   ctrlLayout_->addStretch();
 
@@ -202,6 +205,13 @@ void MapEditor::buildPalette()
 
 void MapEditor::newMap()
 {
+  // primero, seleccionamos visualmente el Base Brush:
+  if (auto *baseBtn = paletteGroup_->button(int(B_Base)))
+  {
+    baseBtn->setChecked(true);
+  }
+  currentBrush_ = B_Base;
+
   if (grid_)
   {
     delete grid_;
@@ -414,13 +424,12 @@ void MapEditor::onBackClicked()
   newMap();
   currentBrush_ = B_Base;
 
-  // 2) Deseleccionamos _todos_ los botones _visualmente_
-  paletteGroup_->setExclusive(false);
-  for (auto *btn : paletteGroup_->buttons())
+  // primero, seleccionamos visualmente el Base Brush:
+  if (auto *baseBtn = paletteGroup_->button(int(B_Base)))
   {
-    btn->setChecked(false);
+    baseBtn->setChecked(true);
   }
-  paletteGroup_->setExclusive(true);
+  currentBrush_ = B_Base;
 
   // 3) Emitimos la señal para volver al menú
   emit backToMenuRequested();

@@ -78,9 +78,10 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
       QStatusBar QLabel {
         color: #DDD;
         font-weight: bold;
-        font-size: 10px;
+        font-size: 12px;
         }
     )");
+
   // Labels con iconos/textos
   auto makeFaded = [](QLabel *lbl, qreal opacity)
   {
@@ -98,6 +99,7 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
   viewStatusBar->addPermanentWidget(viewTurnLabel);
   viewStatusBar->addPermanentWidget(viewBatteryLabel);
   viewStatusBar->addPermanentWidget(viewDisguiseLabel);
+  
   vlay->addWidget(viewStatusBar);
 
   h->addWidget(viewContainer, /*stretch=*/1);

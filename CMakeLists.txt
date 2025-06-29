@@ -9,6 +9,7 @@ set(CMAKE_AUTOUIC ON)
 find_package(Qt5 COMPONENTS Widgets REQUIRED)
 
 qt5_add_resources(SPRITES resources/sprites.qrc)
+qt5_add_resources(FONTS resources/fonts.qrc)
 
 add_executable(${PROJECT_NAME}
     src/main.cpp
@@ -24,6 +25,7 @@ add_executable(${PROJECT_NAME}
     src/StartScreen.cpp
     src/MapEditor.cpp
     ${SPRITES}
+    ${FONTS}
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE src)
