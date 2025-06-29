@@ -119,6 +119,9 @@
     <file>sprites/ui/btn_reset_zoom.png</file>
     <file>sprites/ui/btn_restart.png</file>
     <file>sprites/ui/btn_solve.png</file>
+    <file>sprites/ui/btn_play.png</file>
+    <file>sprites/ui/btn_map_editor.png</file>
+    <file>sprites/ui/btn_save.png</file>
     <file>sprites/ui/pic_knight.png</file>
     <file>sprites/ui/pic_main_character.png</file>
     <file>sprites/ui/pic_skull.png</file>
@@ -127,8 +130,6 @@
     <file>sprites/ui/pic_wizard.png</file>
     <file>sprites/ui/msg_lose.png</file>
     <file>sprites/ui/msg_win.png</file>
-    <file>sprites/ui/btn_play.png</file>
-    <file>sprites/ui/btn_map_editor.png</file>
     <file>sprites/ui/logo.png</file>
   </qresource>
 </RCC>

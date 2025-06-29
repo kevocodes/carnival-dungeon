@@ -1,0 +1,248 @@
+#include "MapEditor.h"
+#include "MapLoader.h"
+#include "AssetManager.h"
+#include "ScaleConfig.h"      // Para TILE_SIDE
+#include "TriangleCell.h"
+
+#include <QHBoxLayout>
+#include <QGroupBox>
+#include <QToolButton>
+#include <QLabel>
+#include <QFileDialog>
+#include <QFile>
+#include <QTextStream>
+#include <QDir>
+#include <QMessageBox>
+#include <QGraphicsItem>
+#include <cmath>
+
+MapEditor::MapEditor(QWidget *parent)
+    : QWidget(parent),
+      grid_(nullptr),
+      currentBrush_(B_Base)
+{
+    // — Columna de controles —
+    ctrlLayout_ = new QVBoxLayout;
+    spinSize_  = new QSpinBox;
+    spinSize_->setRange(1, MAX_MAP_SIZE);
+    spinSize_->setValue(10);
+
+    btnNew_       = new QPushButton("New Map");
+    btnSave_      = new QPushButton("Save Level");
+    btnLoad_      = new QPushButton("Load Level");
+    btnResetZoom_ = new QPushButton("Reset Zoom");
+    btnBack_      = new QPushButton("Back to Menu");
+
+    ctrlLayout_->addWidget(new QLabel("Map Size:"));
+    ctrlLayout_->addWidget(spinSize_);
+    ctrlLayout_->addWidget(btnNew_);
+    ctrlLayout_->addSpacing(20);
+    ctrlLayout_->addWidget(btnSave_);
+    ctrlLayout_->addWidget(btnLoad_);
+    ctrlLayout_->addWidget(btnResetZoom_);
+    ctrlLayout_->addWidget(btnBack_);
+    ctrlLayout_->addStretch();
+
+    // — Paleta de brushes —
+    paletteGroup_ = new QButtonGroup(this);
+    buildPalette();
+    ctrlLayout_->addStretch();
+
+    // — Escena y vista —
+    scene_ = new QGraphicsScene(this);
+    view_  = new ZoomableView(scene_, this);
+    // Mismos hints que GuiMainWindow
+    view_->setRenderHint(QPainter::Antialiasing, false);
+    view_->setRenderHint(QPainter::SmoothPixmapTransform, false);
+    view_->viewport()->installEventFilter(this);
+
+    // — Layout principal —
+    auto *h = new QHBoxLayout(this);
+    h->addLayout(ctrlLayout_, 0);
+    h->addWidget(view_, 1);
+
+    // — Conexiones —
+    connect(btnNew_,       &QPushButton::clicked,     this, &MapEditor::newMap);
+    connect(btnSave_,      &QPushButton::clicked,     this, &MapEditor::saveLevel);
+    connect(btnLoad_,      &QPushButton::clicked,     this, &MapEditor::loadLevel);
+    connect(btnResetZoom_, &QPushButton::clicked,     view_, &ZoomableView::resetTransform);
+    connect(btnBack_,      &QPushButton::clicked,     this, &MapEditor::backToMenuRequested);
+    connect(paletteGroup_, QOverload<int>::of(&QButtonGroup::idClicked),
+            this, &MapEditor::selectBrush);
+
+    // — Generar mapa inicial —
+    newMap();
+}
+
+void MapEditor::buildPalette()
+{
+    auto *grpS = new QGroupBox("Structural Cells");
+    auto *layS = new QHBoxLayout(grpS);
+    auto *grpD = new QGroupBox("Disguise Cells");
+    auto *layD = new QHBoxLayout(grpD);
+
+    auto addBtn = [&](QHBoxLayout *lay, Brush b, const QString &key){
+        QToolButton *btn = new QToolButton;
+        btn->setIcon(QIcon(AssetManager::tilePixmap(key)));
+        btn->setIconSize(QSize(32,32));
+        btn->setCheckable(true);
+        paletteGroup_->addButton(btn, int(b));
+        lay->addWidget(btn);
+    };
+
+    // Structural
+    addBtn(layS, B_Start,                "start_up");
+    addBtn(layS, B_Goal,                 "goal_up");
+    addBtn(layS, B_Base,                 "base_cell_up");
+    addBtn(layS, B_Wall,                 "wall_up");
+    addBtn(layS, B_ChangingWall,         "changing_wall_up");
+    addBtn(layS, B_InactiveChangingWall, "changing_wall_inactive_up");
+    // Disguise
+    addBtn(layD, D_GiveKnight,  "give_knight_up");
+    addBtn(layD, D_GiveSkull,   "give_skull_up");
+    addBtn(layD, D_GiveTroll,   "give_troll_up");
+    addBtn(layD, D_GiveViking,  "give_viking_up");
+    addBtn(layD, D_ReqKnight,   "requires_knight_up");
+    addBtn(layD, D_ReqSkull,    "requires_skull_up");
+    addBtn(layD, D_ReqTroll,    "requires_troll_up");
+    addBtn(layD, D_ReqViking,   "requires_viking_up");
+
+    ctrlLayout_->addWidget(grpS);
+    ctrlLayout_->addWidget(grpD);
+}
+
+void MapEditor::newMap()
+{
+    if (grid_) {
+        delete grid_;
+        grid_ = nullptr;
+    }
+    scene_->clear();
+    int N = spinSize_->value();
+    grid_ = new TriangularGrid(N, N);
+    grid_->addToScene(scene_, 50.0f);
+    centerScene();
+}
+
+void MapEditor::selectBrush(int id)
+{
+    currentBrush_ = Brush(id);
+}
+
+bool MapEditor::eventFilter(QObject *obj, QEvent *ev)
+{
+    if (obj == view_->viewport() && ev->type() == QEvent::MouseButtonPress) {
+        // Si está en pan mode, que QGraphicsView lo maneje (no editemos)
+        if (view_->dragMode() == QGraphicsView::ScrollHandDrag)
+            return false;
+        auto *me = static_cast<QMouseEvent*>(ev);
+        QPointF scenePt = view_->mapToScene(me->pos());
+        onViewportClick(scenePt);
+        return true;
+    }
+    return QWidget::eventFilter(obj, ev);
+}
+
+void MapEditor::onViewportClick(const QPointF &scenePt)
+{
+    // Igual que en GuiMainWindow: recorremos items en esa posición
+    auto hits = scene_->items(scenePt);
+    for (QGraphicsItem *it : hits) {
+        for (int r = 0; r < grid_->rows; ++r) {
+            for (int c = 0; c < grid_->cols; ++c) {
+                TriangleCell *tc = grid_->grid[r][c];
+                if (tc->tileItem == it) {
+                    applyBrushToCell(tc);
+                    grid_->refreshTiles(0);
+                    return;
+                }
+            }
+        }
+    }
+}
+
+void MapEditor::applyBrushToCell(TriangleCell *tc)
+{
+    // Reset
+    tc->isWall = tc->isGoal = tc->isStart = false;
+    tc->givesDisguise = tc->requiredDisguise = Disguise::None;
+    tc->wallOnEven = tc->wallOnOdd = false;
+    // Apply
+    switch (currentBrush_) {
+    case B_Start:                   tc->isStart           = true;  break;
+    case B_Goal:                    tc->isGoal            = true;  break;
+    case B_Wall:                    tc->isWall            = true;  break;
+    case B_ChangingWall:            tc->wallOnEven        = true;  break;
+    case B_InactiveChangingWall:    tc->wallOnOdd         = true;  break;
+    case D_GiveKnight:              tc->givesDisguise     = Disguise::Knight; break;
+    case D_GiveSkull:               tc->givesDisguise     = Disguise::Skull;  break;
+    case D_GiveTroll:               tc->givesDisguise     = Disguise::Troll;  break;
+    case D_GiveViking:              tc->givesDisguise     = Disguise::Viking; break;
+    case D_ReqKnight:               tc->requiredDisguise  = Disguise::Knight; break;
+    case D_ReqSkull:                tc->requiredDisguise  = Disguise::Skull;  break;
+    case D_ReqTroll:                tc->requiredDisguise  = Disguise::Troll;  break;
+    case D_ReqViking:               tc->requiredDisguise  = Disguise::Viking; break;
+    case B_Base:
+    default:
+        break;
+    }
+}
+
+void MapEditor::saveLevel()
+{
+    QString fn = QFileDialog::getSaveFileName(this, "Save Map", QDir::homePath(), "Map Files (*.map)");
+    if (fn.isEmpty()) return;
+    QFile f(fn);
+    if (!f.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QMessageBox::warning(this, "Error", "No se pudo escribir el fichero");
+        return;
+    }
+    QTextStream out(&f);
+    for (int r = 0; r < grid_->rows; ++r) {
+        for (int c = 0; c < grid_->cols; ++c) {
+            const auto *tc = grid_->grid[r][c];
+            QChar ch = '.';
+            if (tc->isWall)                          ch = '#';
+            else if (tc->isStart)                    ch = 'S';
+            else if (tc->isGoal)                     ch = 'G';
+            else if (tc->givesDisguise == Disguise::Knight)  ch = 'K';
+            else if (tc->givesDisguise == Disguise::Skull)   ch = 'L';
+            else if (tc->givesDisguise == Disguise::Troll)   ch = 'T';
+            else if (tc->givesDisguise == Disguise::Viking)  ch = 'V';
+            else if (tc->givesDisguise == Disguise::Wizard)  ch = 'W';
+            else if (tc->requiredDisguise == Disguise::Knight) ch = 'k';
+            else if (tc->requiredDisguise == Disguise::Skull)  ch = 'l';
+            else if (tc->requiredDisguise == Disguise::Troll)  ch = 't';
+            else if (tc->requiredDisguise == Disguise::Viking) ch = 'v';
+            else if (tc->requiredDisguise == Disguise::Wizard) ch = 'w';
+            else if (tc->wallOnEven)                 ch = 'E';
+            else if (tc->wallOnOdd)                  ch = 'O';
+            out << ch;
+        }
+        out << "\n";
+    }
+}
+
+void MapEditor::loadLevel()
+{
+    QString fn = QFileDialog::getOpenFileName(this, "Load Map", QDir::homePath(), "Map Files (*.map)");
+    if (fn.isEmpty()) return;
+    TriangularGrid *newGrid = MapLoader::loadFromFile(fn);
+    if (!newGrid) {
+        QMessageBox::warning(this, "Error", "No se pudo cargar el mapa");
+        return;
+    }
+    delete grid_;
+    grid_ = newGrid;
+    scene_->clear();
+    grid_->addToScene(scene_, 50.0f);
+    centerScene();
+}
+
+void MapEditor::centerScene()
+{
+    QRectF bounds = scene_->itemsBoundingRect();
+    scene_->setSceneRect(bounds);
+    view_->resetTransform();
+    view_->centerOn(bounds.center());
+}

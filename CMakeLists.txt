@@ -22,6 +22,7 @@ add_executable(${PROJECT_NAME}
     src/Sidebar.cpp
     src/BatteryWidget.cpp
     src/StartScreen.cpp
+    src/MapEditor.cpp
     ${SPRITES}
 )
 
