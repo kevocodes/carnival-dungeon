@@ -77,11 +77,14 @@ MapEditor::MapEditor(QWidget *parent)
       currentBrush_(B_Base)
 {
 
+  
   // — Columna de controles —
   ctrlLayout_ = new QVBoxLayout;
   spinSize_ = new QSpinBox;
   spinSize_->setRange(1, MAX_MAP_SIZE);
   spinSize_->setValue(10);
+  
+  ctrlLayout_->addStretch();
 
   btnNew_ = new QPushButton("New Map");
   btnSave_ = new QPushButton("Save Level");
@@ -101,12 +104,14 @@ MapEditor::MapEditor(QWidget *parent)
   ctrlLayout_->addWidget(btnLoad_);
   ctrlLayout_->addWidget(btnResetZoom_);
   ctrlLayout_->addWidget(btnBack_);
-  ctrlLayout_->addStretch();
+
+  ctrlLayout_->addSpacing(30);
 
   // — Paleta de brushes —
   paletteGroup_ = new QButtonGroup(this);
   paletteGroup_->setExclusive(true);
   buildPalette();
+
   ctrlLayout_->addStretch();
 
   // — Escena y vista —
