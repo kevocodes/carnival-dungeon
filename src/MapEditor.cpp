@@ -268,6 +268,24 @@ void MapEditor::onViewportClick(const QPointF &scenePt)
 
 void MapEditor::applyBrushToCell(TriangleCell *tc)
 {
+  // Si estamos pintando START o GOAL, primero despejamos el anterior
+  if (currentBrush_ == B_Start)
+  {
+    // buscamos cualquier otra celda con isStart y la limpiamos
+    for (int r = 0; r < grid_->rows; ++r)
+      for (int c = 0; c < grid_->cols; ++c)
+        if (grid_->grid[r][c]->isStart)
+          grid_->grid[r][c]->isStart = false;
+  }
+  else if (currentBrush_ == B_Goal)
+  {
+    // mismo para la meta
+    for (int r = 0; r < grid_->rows; ++r)
+      for (int c = 0; c < grid_->cols; ++c)
+        if (grid_->grid[r][c]->isGoal)
+          grid_->grid[r][c]->isGoal = false;
+  }
+
   // Reset
   tc->isWall = tc->isGoal = tc->isStart = false;
   tc->givesDisguise = tc->requiredDisguise = Disguise::None;
@@ -322,6 +340,33 @@ void MapEditor::applyBrushToCell(TriangleCell *tc)
 
 void MapEditor::saveLevel()
 {
+  // 1) Validar que haya exactamente una START y una GOAL
+  int countS = 0, countG = 0;
+  for (int r = 0; r < grid_->rows; ++r)
+  {
+    for (int c = 0; c < grid_->cols; ++c)
+    {
+      const auto *tc = grid_->grid[r][c];
+      if (tc->isStart)
+        ++countS;
+      if (tc->isGoal)
+        ++countG;
+    }
+  }
+  if (countS != 1 || countG != 1)
+  {
+    QMessageBox::warning(
+        this,
+        "Invalid map",
+        QString("El mapa debe tener exactamente %1 casilla de inicio y %2 casilla de fin.\n"
+                "Actualmente: %3 inicio, %4 fin.")
+            .arg(1)
+            .arg(1)
+            .arg(countS)
+            .arg(countG));
+    return;
+  }
+
   QString fn = QFileDialog::getSaveFileName(this, "Save Map", QDir::homePath(), "Map Files (*.map)");
   if (fn.isEmpty())
     return;
