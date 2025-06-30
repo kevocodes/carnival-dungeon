@@ -18,6 +18,12 @@ public:
   GuiMainWindow(QWidget *parent = nullptr);
   ~GuiMainWindow();
 
+signals:
+  void backToMenuRequested();
+
+public slots:
+  void leaveGame(); // slot para salir del juego y volver al menú principal
+
 protected:
   bool eventFilter(QObject *obj, QEvent *ev) override;
 
@@ -26,32 +32,33 @@ private slots:
   void resetLevel();   // slot para reiniciar el nivel actual
   void showSolution(); // slot para mostrar la solución (pendiente)
   void resetZoom();    // ← slot para resetear zoom
+  void resetGame();   // slot para reiniciar el juego
 
 private:
   // --- UI principal ---
   QGraphicsScene *scene;
   QGraphicsPixmapItem *endBannerItem = nullptr;
-  QLabel* endBannerLabel = nullptr;
+  QLabel *endBannerLabel = nullptr;
   TriangularGrid *grid;
   ZoomableView *view;
   Sidebar *sidebar;
   TriangleCell *currentCell = nullptr;
 
   // Nuevo contenedor de la vista + statusbar
-  QWidget       *viewContainer;
-  QStatusBar    *viewStatusBar;
-  QLabel        *viewBatteryLabel;
-  QLabel        *viewTurnLabel;
-  QLabel        *viewDisguiseLabel;
-
+  QWidget *viewContainer;
+  QStatusBar *viewStatusBar;
+  QLabel *viewBatteryLabel;
+  QLabel *viewTurnLabel;
+  QLabel *viewDisguiseLabel;
 
   // --- Estado de juego ---
   bool gameOver = false;
   int battery = 50;
   int turnCount = 0;
   Disguise currentDisguise = Disguise::None;
-
   QString currentMapPath; // ruta del mapa cargado
+  QString defaultMapPath;
+
 
   // --- Lógica de juego ---
 
@@ -64,7 +71,7 @@ private:
   void repositionBanner();
 
   // --- Inicializadores ---
-  
+
   // Inicializa la escena, vista y statusbar
   void updateViewStatusBar();
 
