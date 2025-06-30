@@ -26,7 +26,6 @@ enum class MusicMood {
     MainMenu,
     Game,
     Editor,
-    // ... otros estados de la app
 };
 
 struct SoundConfig {
@@ -42,12 +41,15 @@ public:
     // --- Efectos de sonido ---
     void preloadAllSfx();                  // pre-carga todos los buffers
     void playSfx(Sfx id);
+    void playBlockingSfx(Sfx id);
 
     // --- Música de fondo ---
     void setMusicVolume(qreal v);
     qreal musicVolume() const;
     void playMusic(MusicMood mood);
     void stopMusic();
+    void pauseMusic();
+    void resumeMusic();
 
 private:
     explicit SoundManager(QObject* parent = nullptr);

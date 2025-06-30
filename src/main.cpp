@@ -13,7 +13,7 @@ int main(int argc, char *argv[])
   QApplication app(argc, argv);
 
   SoundManager &soundManager = SoundManager::instance();
-  // soundManager.playMusic(MusicMood::MainMenu);
+  soundManager.playMusic(MusicMood::MainMenu);
 
   int fontId = QFontDatabase::addApplicationFont(":/fonts/MinimalPixelv2.ttf");
   if (fontId < 0)
@@ -42,16 +42,26 @@ int main(int argc, char *argv[])
   stack.show();
 
   // Desde la pantalla de inicio: Play → juego; Map Editor → editor
-  QObject::connect(start, &StartScreen::playRequested, [&]()
-                   { stack.setCurrentIndex(1); });
-  QObject::connect(start, &StartScreen::mapEditorRequested, [&]()
-                   { stack.setCurrentIndex(2); });
+  QObject::connect(start, &StartScreen::playRequested, [&]() {
+    stack.setCurrentIndex(1);
+    soundManager.playMusic(MusicMood::Game);
+  });
+
+  QObject::connect(start, &StartScreen::mapEditorRequested, [&]() {
+    stack.setCurrentIndex(2);
+    soundManager.playMusic(MusicMood::Editor);
+  });
 
   // Desde GUI y editor: botón “Back” regresa al menú
-  QObject::connect(game, &GuiMainWindow::backToMenuRequested, [&]()
-                   { stack.setCurrentIndex(0); });
-  QObject::connect(editor, &MapEditor::backToMenuRequested, [&]()
-                   { stack.setCurrentIndex(0); });
+  QObject::connect(game, &GuiMainWindow::backToMenuRequested, [&](){ 
+    stack.setCurrentIndex(0);
+    soundManager.playMusic(MusicMood::MainMenu);
+  });
+
+  QObject::connect(editor, &MapEditor::backToMenuRequested, [&]() {
+    stack.setCurrentIndex(0);
+    soundManager.playMusic(MusicMood::MainMenu);
+  });
 
   return app.exec();
 }

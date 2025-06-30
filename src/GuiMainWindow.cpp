@@ -317,7 +317,7 @@ void GuiMainWindow::loadMap()
       "Map Files (*.map *.txt);;All Files (*)");
   if (fileName.isEmpty())
     return;
-    
+
   if (loadLevel(fileName))
   {
     currentMapPath = fileName;
@@ -493,14 +493,14 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
             if (tc->isGoal)
             {
               // Reproducir sonido de victoria
-              SoundManager::instance().playSfx(Sfx::Win);
+              SoundManager::instance().playBlockingSfx(Sfx::Win);
               gameOver = true;
               showEndBanner(true);
             }
             else if (battery == 0)
             {
               // Reproducir sonido de game over
-              SoundManager::instance().playSfx(Sfx::GameOver);
+              SoundManager::instance().playBlockingSfx(Sfx::GameOver);
               gameOver = true;
               showEndBanner(false);
             }

@@ -16,5 +16,6 @@
     <file>sounds/music/game/ascension.ogg</file>
     <file>sounds/music/game/dungeon.ogg</file>
     <file>sounds/music/game/ruins.ogg</file>
+    <file>sounds/music/editor/chill.ogg</file>
   </qresource>
 </RCC>
