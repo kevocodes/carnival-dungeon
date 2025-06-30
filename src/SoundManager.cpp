@@ -58,6 +58,9 @@ void SoundManager::preloadAllSfx()
 
 void SoundManager::playSfx(Sfx id)
 {
+  if (m_muted)
+    return;
+
   if (auto it = m_sfxMap.find(id); it != m_sfxMap.end())
   {
     auto *fx = it.value();
@@ -68,34 +71,39 @@ void SoundManager::playSfx(Sfx id)
 
 void SoundManager::playBlockingSfx(Sfx id)
 {
-    if (auto it = m_sfxMap.find(id); it != m_sfxMap.end())
-    {
-        auto *fx = it.value();
-        if (fx->status() != QSoundEffect::Ready) return;
+  if (m_muted)
+    return;
+    
+  if (auto it = m_sfxMap.find(id); it != m_sfxMap.end())
+  {
+    auto *fx = it.value();
+    if (fx->status() != QSoundEffect::Ready)
+      return;
 
-        fx->play();
+    fx->play();
 
-        // 1) ¿La música estaba sonando? la pausamos
-        bool wasPlaying = m_musicPlayer->state() == QMediaPlayer::PlayingState;
-        if (wasPlaying)
-            m_musicPlayer->pause();
+    // 1) ¿La música estaba sonando? la pausamos
+    bool wasPlaying = m_musicPlayer->state() == QMediaPlayer::PlayingState;
+    if (wasPlaying)
+      m_musicPlayer->pause();
 
-        // 2) Nos conectamos a playingChanged y desconectamos en cuanto termine
-        QMetaObject::Connection conn;
-        conn = connect(fx, &QSoundEffect::playingChanged, this,
-            [this, fx, wasPlaying, conn]() mutable {
-                // cuando deje de “isPlaying()” volvemos a la música
-                if (!fx->isPlaying() && wasPlaying) {
-                    m_musicPlayer->play();
-                    // desconectamos esta lambda para que no se vuelva a disparar
-                    disconnect(conn);
-                }
-            }
-        );
+    // 2) Nos conectamos a playingChanged y desconectamos en cuanto termine
+    QMetaObject::Connection conn;
+    conn = connect(fx, &QSoundEffect::playingChanged, this,
+                   [this, fx, wasPlaying, conn]() mutable
+                   {
+                     // cuando deje de “isPlaying()” volvemos a la música
+                     if (!fx->isPlaying() && wasPlaying)
+                     {
+                       m_musicPlayer->play();
+                       // desconectamos esta lambda para que no se vuelva a disparar
+                       disconnect(conn);
+                     }
+                   });
 
-        // 3) Disparamos el SFX
-        fx->play();
-    }
+    // 3) Disparamos el SFX
+    fx->play();
+  }
 }
 
 void SoundManager::initPlaylists()
@@ -112,7 +120,7 @@ void SoundManager::initPlaylists()
   // Rutas qrc de tus pistas
   makeList(MusicMood::MainMenu, {"qrc:/sounds/music/menu/peaceful.ogg"});
   makeList(MusicMood::Game, {"qrc:/sounds/music/game/ascension.ogg", "qrc:/sounds/music/game/dungeon.ogg", "qrc:/sounds/music/game/ruins.ogg"});
-  makeList(MusicMood::Editor,   { "qrc:/sounds/music/editor/chill.ogg" });
+  makeList(MusicMood::Editor, {"qrc:/sounds/music/editor/chill.ogg"});
 }
 
 void SoundManager::playMusic(MusicMood mood)
@@ -149,4 +157,20 @@ void SoundManager::setMusicVolume(qreal v)
 qreal SoundManager::musicVolume() const
 {
   return m_musicPlayer->volume() / 100.0;
+}
+
+void SoundManager::setMuted(bool on)
+{
+  m_muted = on;
+  m_musicPlayer->setMuted(on);
+}
+
+bool SoundManager::isMuted() const
+{
+  return m_muted;
+}
+
+void SoundManager::toggleMute()
+{
+  setMuted(!m_muted);
 }

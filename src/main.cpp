@@ -39,6 +39,8 @@ int main(int argc, char *argv[])
   stack.addWidget(editor); // idx 2
   stack.setCurrentIndex(0);
   stack.resize(800, 600);
+  stack.setWindowTitle("Carnival Dungeon - Grupo 23");
+  stack.setMinimumSize(800, 600);
   stack.show();
 
   // Desde la pantalla de inicio: Play → juego; Map Editor → editor

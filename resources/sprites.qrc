@@ -131,7 +131,7 @@
     <file>sprites/ui/msg_lose.png</file>
     <file>sprites/ui/msg_win.png</file>
     <file>sprites/ui/logo.png</file>
-    <file>sprites/ui/btn_settings.png</file>
-    <file>sprites/ui/banner_settings.png</file>
+    <file>sprites/ui/btn_mute_off.png</file>
+    <file>sprites/ui/btn_mute_on.png</file>
   </qresource>
 </RCC>
