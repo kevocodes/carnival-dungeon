@@ -35,7 +35,7 @@ private slots:
   void loadLevel();
   void selectBrush(int id);
   void onViewportClick(const QPointF &scenePt);
-   void onBackClicked();
+  void onBackClicked();
 
 protected:
   bool eventFilter(QObject *obj, QEvent *ev) override;

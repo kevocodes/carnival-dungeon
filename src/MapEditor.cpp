@@ -2,6 +2,7 @@
 #include "MapLoader.h"
 #include "AssetManager.h"
 #include "TriangleCell.h"
+#include "SoundManager.h"
 
 #include <QHBoxLayout>
 #include <QGroupBox>
@@ -135,13 +136,30 @@ MapEditor::MapEditor(QWidget *parent)
   h->addWidget(view_, 1);
 
   // — Conexiones —
-  connect(btnNew_, &QPushButton::clicked, this, &MapEditor::newMap);
-  connect(btnSave_, &QPushButton::clicked, this, &MapEditor::saveLevel);
-  connect(btnLoad_, &QPushButton::clicked, this, &MapEditor::loadLevel);
-  connect(btnResetZoom_, &QPushButton::clicked, view_, &ZoomableView::resetTransform);
-  connect(btnBack_, &QPushButton::clicked, this, &MapEditor::onBackClicked);
-  connect(paletteGroup_, QOverload<int>::of(&QButtonGroup::idClicked),
-          this, &MapEditor::selectBrush);
+  connect(btnNew_, &QPushButton::clicked, this, [&]()
+          {
+    SoundManager::instance().playSfx(Sfx::Accept);
+    newMap(); });
+  connect(btnSave_, &QPushButton::clicked, this, [&]()
+          { saveLevel(); });
+  connect(btnLoad_, &QPushButton::clicked, this, [&]()
+          {
+    SoundManager::instance().playSfx(Sfx::Accept);
+    loadLevel(); });
+  connect(btnResetZoom_, &QPushButton::clicked, view_, [&]()
+          {
+    SoundManager::instance().playSfx(Sfx::Accept);
+    view_->resetTransform(); });
+  connect(btnBack_, &QPushButton::clicked, this, [&]()
+          {
+    SoundManager::instance().playSfx(Sfx::Cancel);
+    emit backToMenuRequested(); });
+  // connect(paletteGroup_, QOverload<int>::of(&QButtonGroup::idClicked),
+  //         this, &MapEditor::selectBrush);
+  connect(paletteGroup_, QOverload<int>::of(&QButtonGroup::idClicked),this, [&](int id) {
+    selectBrush(id);
+    SoundManager::instance().playSfx(Sfx::Select);
+  });
 
   // — Generar mapa inicial —
   newMap();
@@ -257,6 +275,7 @@ void MapEditor::onViewportClick(const QPointF &scenePt)
         TriangleCell *tc = grid_->grid[r][c];
         if (tc->tileItem == it)
         {
+          SoundManager::instance().playSfx(Sfx::Put);
           applyBrushToCell(tc);
           grid_->refreshTiles(0);
           return;
@@ -355,6 +374,7 @@ void MapEditor::saveLevel()
   }
   if (countS != 1 || countG != 1)
   {
+    SoundManager::instance().playSfx(Sfx::Alert);
     QMessageBox::warning(
         this,
         "Invalid map",
@@ -367,6 +387,7 @@ void MapEditor::saveLevel()
     return;
   }
 
+  SoundManager::instance().playSfx(Sfx::Accept);
   // Abrir diálogo de guardado
   QString fn = QFileDialog::getSaveFileName(
       this,
@@ -386,6 +407,7 @@ void MapEditor::saveLevel()
   QFile f(fn);
   if (!f.open(QIODevice::WriteOnly | QIODevice::Text))
   {
+    SoundManager::instance().playSfx(Sfx::Alert);
     QMessageBox::warning(this, "Error", "No se pudo escribir el fichero");
     return;
   }
@@ -441,7 +463,8 @@ void MapEditor::loadLevel()
   TriangularGrid *newGrid = MapLoader::loadFromFile(fn);
   if (!newGrid)
   {
-    QMessageBox::warning(this, "Error", "No se pudo cargar el mapa");
+    SoundManager::instance().playSfx(Sfx::Alert);
+    QMessageBox::warning(this, "Error", "No se pudo cargar el mapa porque el formato es incorrecto o el archivo es corrupto.");
     return;
   }
   delete grid_;

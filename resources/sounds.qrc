@@ -7,7 +7,7 @@
     <file>sounds/sfx/alert.wav</file>
     <file>sounds/sfx/bonus.wav</file>
     <file>sounds/sfx/gameOver.wav</file>
-    <file>sounds/sfx/grass.wav</file>
+    <file>sounds/sfx/put.wav</file>
     <file>sounds/sfx/move.wav</file>
     <file>sounds/sfx/success.wav</file>
 
@@ -16,5 +16,6 @@
     <file>sounds/music/game/ascension.ogg</file>
     <file>sounds/music/game/dungeon.ogg</file>
     <file>sounds/music/game/ruins.ogg</file>
+    <file>sounds/music/editor/chill.ogg</file>
   </qresource>
 </RCC>

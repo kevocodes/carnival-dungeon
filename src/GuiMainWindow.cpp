@@ -5,6 +5,7 @@
 #include "AssetManager.h"
 #include "DisguiseUtils.h"
 #include "ScaleConfig.h"
+#include "SoundManager.h"
 
 #include <QMouseEvent>
 #include <QMessageBox>
@@ -172,11 +173,26 @@ void GuiMainWindow::updateViewStatusBar()
 void GuiMainWindow::setupMenus()
 {
   // sidebar → slots
-  connect(sidebar, &Sidebar::solveRequested, this, &GuiMainWindow::showSolution);
-  connect(sidebar, &Sidebar::restartRequested, this, &GuiMainWindow::resetLevel);
-  connect(sidebar, &Sidebar::loadRequested, this, &GuiMainWindow::loadMap);
-  connect(sidebar, &Sidebar::resetZoomRequested, this, &GuiMainWindow::resetZoom);
-  connect(sidebar, &Sidebar::leaveRequested, this, &GuiMainWindow::leaveGame);
+  connect(sidebar, &Sidebar::solveRequested, this, [&]()
+          {
+    SoundManager::instance().playSfx(Sfx::Accept);
+    showSolution(); });
+  connect(sidebar, &Sidebar::restartRequested, this, [&]()
+          {
+    SoundManager::instance().playSfx(Sfx::Accept);
+    resetLevel(); });
+  connect(sidebar, &Sidebar::loadRequested, this, [&]()
+          {
+    SoundManager::instance().playSfx(Sfx::Accept);
+    loadMap(); });
+  connect(sidebar, &Sidebar::resetZoomRequested, this, [&]()
+          {
+    SoundManager::instance().playSfx(Sfx::Accept);
+    resetZoom(); });
+  connect(sidebar, &Sidebar::leaveRequested, this, [&]()
+          {
+    SoundManager::instance().playSfx(Sfx::Cancel);
+    leaveGame(); });
 }
 
 void GuiMainWindow::setupSidebar()
@@ -196,6 +212,7 @@ bool GuiMainWindow::loadLevel(const QString &path)
   if (!newGrid)
   {
     // si no se cumple, avisamos y no cargamos
+    SoundManager::instance().playSfx(Sfx::Alert);
     QMessageBox::warning(this, "Error", "El mapa no tiene la estructura correcta.");
     return false;
   }
@@ -216,6 +233,7 @@ bool GuiMainWindow::loadLevel(const QString &path)
   if (countS != 1 || countG != 1)
   {
     // si no se cumple, avisamos y no cargamos
+    SoundManager::instance().playSfx(Sfx::Alert);
     QMessageBox::warning(
         this,
         "Mapa inválido",
@@ -301,13 +319,10 @@ void GuiMainWindow::loadMap()
       "Map Files (*.map *.txt);;All Files (*)");
   if (fileName.isEmpty())
     return;
+
   if (loadLevel(fileName))
   {
     currentMapPath = fileName;
-  }
-  else
-  {
-    QMessageBox::warning(this, "Error", "Formato de mapa inválido.");
   }
 }
 
@@ -480,6 +495,9 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
           TriangleCell *tc = grid->grid[r][c];
           if (tc->tileItem == it && canMoveTo(tc))
           {
+            // 0) Sonido de movimiento
+            SoundManager::instance().playSfx(Sfx::Move);
+
             // 1) Consumimos un paso de batería
             battery--;
             sidebar->setBattery(battery);
@@ -487,7 +505,6 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
             // 2) Miramos si hay un disfraz aquí, pero NO lo aplicamos aún:
             bool willGetDisguise = (tc->givesDisguise != Disguise::None);
             Disguise pending = tc->givesDisguise;
-            // -- NO hacemos tc->givesDisguise = None aquí ni updatePlayerSprite()
 
             // 3) Incrementamos turno y actualizamos HUD
             turnCount++;
@@ -536,6 +553,8 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
                                           // 1) Asignar el nuevo disfraz
                     currentDisguise = pending;
                     tc->givesDisguise = Disguise::None;
+                    // 1) Reproducir sonido de recogida de disfraz
+                    SoundManager::instance().playSfx(Sfx::GrabDisguise);
 
                     // 2) Refrescar tiles (el bloque ahora ya no “da” disfraz)
                     grid->refreshTiles(turnCount);
@@ -560,11 +579,15 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
             // 7) Detección de meta / batería cero
             if (tc->isGoal)
             {
+              // Reproducir sonido de victoria
+              SoundManager::instance().playBlockingSfx(Sfx::Win);
               gameOver = true;
               showEndBanner(true);
             }
             else if (battery == 0)
             {
+              // Reproducir sonido de game over
+              SoundManager::instance().playBlockingSfx(Sfx::GameOver);
               gameOver = true;
               showEndBanner(false);
             }
