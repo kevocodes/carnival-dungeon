@@ -95,8 +95,6 @@ void printPath(const QVector<TriangleCell*>& path) {
     }
 }
 
-
-
 //BFS con manejo de estado
 Solution solve(TriangularGrid* grid, TriangleCell* start, int turnCount) {
     Solution sol;
@@ -189,8 +187,5 @@ Solution solve(TriangularGrid* grid, TriangleCell* start, int turnCount) {
 
     return sol;
 }
-
-
-
-
+  
 } 
