@@ -1,4 +1,5 @@
 #include "MapLoader.h"
+#include "MapEditor.h"
 #include <QFile>
 #include <QTextStream>
 #include <QStringList>
@@ -46,6 +47,12 @@ TriangularGrid *MapLoader::loadFromFile(const QString &path)
 
   // inferimos el número de filas
   int rows = lines.size();
+
+  // Validamos que no exceda el máximo permitido
+  if (rows > MAX_MAP_SIZE || cols > MAX_MAP_SIZE) {
+    qWarning() << "MapLoader: mapa demasiado grande (" << rows << "x" << cols << "), máximo permitido es" << MAX_MAP_SIZE;
+    return nullptr;
+  }
 
   // Construimos la grilla
   TriangularGrid *grid = new TriangularGrid(rows, cols);
