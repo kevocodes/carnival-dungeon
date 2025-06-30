@@ -19,6 +19,8 @@ public:
         setRenderHint(QPainter::SmoothPixmapTransform, false);
     }
 
+    void animateCenterOn(const QPointF &scenePoint, int duration = 300);
+
 protected:
     void wheelEvent(QWheelEvent* event) override {
         constexpr double step = 1.15;

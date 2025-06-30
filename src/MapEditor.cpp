@@ -81,7 +81,7 @@ MapEditor::MapEditor(QWidget *parent)
   // — Columna de controles —
   ctrlLayout_ = new QVBoxLayout;
   spinSize_ = new QSpinBox;
-  spinSize_->setRange(1, MAX_MAP_SIZE);
+  spinSize_->setRange(2, MAX_MAP_SIZE);
   spinSize_->setValue(10);
 
   ctrlLayout_->addStretch();

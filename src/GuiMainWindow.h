@@ -56,6 +56,7 @@ private:
   int battery = 50;
   int turnCount = 0;
   int minTurnsToGoal = 0; // mínimo de turnos para llegar a la meta
+  bool autoSolving = false; // si se está auto-resolviendo el nivel
   Disguise currentDisguise = Disguise::None;
   QString currentMapPath; // ruta del mapa cargado
   QString defaultMapPath;
@@ -68,8 +69,12 @@ private:
 
   // Muestra el banner de fin de juego
   void showEndBanner(bool victory);
+
   // Reposiciona el banner de fin de juego
   void repositionBanner();
+
+  // Cancelar la auto-solución si se está ejecutando
+  void cancelAutoSolve(); 
 
   // --- Inicializadores ---
 

@@ -65,6 +65,7 @@ TriangularGrid *MapLoader::loadFromFile(const QString &path)
     {
       QChar ch = (c < line.length()) ? line[c] : QChar('.');
       TriangleCell *cell = grid->grid[r][c];
+      cell->isVisited = false; // Inicializamos como no visitada
       switch (ch.unicode())
       {
       case '#':

@@ -15,7 +15,11 @@ static QString tileKeyForCell(const TriangleCell *tc, int r, int c, int turn)
 {
   bool even = (turn % 2) == 0;
   QString key;
-  if (tc->isWall)
+  if (tc->isVisited)
+  {
+    key = "visited_cell";
+  }
+  else if (tc->isWall)
   {
     key = "wall";
   }
@@ -168,6 +172,17 @@ void TriangularGrid::refreshTiles(int turn)
       QPixmap pix = AssetManager::tilePixmap(key);
       tc->tileItem->setPixmap(pix);
       tc->tileItem->setScale(SPRITE_SCALE);
+    }
+  }
+}
+
+void TriangularGrid::resetVisited()
+{
+  for (int r = 0; r < rows; ++r)
+  {
+    for (int c = 0; c < cols; ++c)
+    {
+      grid[r][c]->isVisited = false;
     }
   }
 }
