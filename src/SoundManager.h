@@ -16,7 +16,9 @@ enum class Sfx {
     Alert,
     Put,
     Move,
-    // ... añade más según tus necesidades
+    GrabDisguise,
+    GameOver,
+    Win,
 };
 
 /// Identificadores de playlists de música

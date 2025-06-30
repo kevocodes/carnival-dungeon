@@ -464,7 +464,7 @@ void MapEditor::loadLevel()
   if (!newGrid)
   {
     SoundManager::instance().playSfx(Sfx::Alert);
-    QMessageBox::warning(this, "Error", "No se pudo cargar el mapa porque el formato es incorrecto o el archivo se ha dañado.");
+    QMessageBox::warning(this, "Error", "No se pudo cargar el mapa porque el formato es incorrecto o el archivo es corrupto.");
     return;
   }
   delete grid_;
