@@ -30,7 +30,7 @@ struct Solution {
     QVector<TriangleCell*> path;
 };
 
-Solution solve(TriangularGrid* grid, TriangleCell* start);
+Solution solve(TriangularGrid* grid, TriangleCell* start, int turnCount);
 
 } 
 

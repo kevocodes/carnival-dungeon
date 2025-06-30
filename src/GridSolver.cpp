@@ -96,7 +96,7 @@ void printPath(const QVector<TriangleCell*>& path) {
 }
 
 //BFS con manejo de estado
-Solution solve(TriangularGrid* grid, TriangleCell* start) {
+Solution solve(TriangularGrid* grid, TriangleCell* start, int turnCount) {
     Solution sol;
 
     if (!isStartValid(grid, start))
@@ -112,7 +112,7 @@ Solution solve(TriangularGrid* grid, TriangleCell* start) {
     SearchState startState{start, Disguise::None};//Inicializamos el estado de busqueda sin disfraz
     q.push(startState);
     visited.insert(startState);
-    turnAt[startState] = 1;
+    turnAt[startState] = turnCount + 1;
 
     SearchState goalState{};
     bool found = false;
@@ -187,8 +187,5 @@ Solution solve(TriangularGrid* grid, TriangleCell* start) {
 
     return sol;
 }
-
-
-
-
+  
 } 

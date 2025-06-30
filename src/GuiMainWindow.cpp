@@ -356,7 +356,7 @@ void GuiMainWindow::showSolution()
     if (gameOver || battery <= 0 || !grid || !currentCell)//Validar posicion de inicio de la solucion
         return;
 
-    auto solution = GridSolver::solve(grid, currentCell);//Obtenemos la ruta optima
+    auto solution = GridSolver::solve(grid, currentCell, turnCount);//Obtenemos la ruta optima
     const auto path = solution.path;
 
     if (path.isEmpty() || path.size() < 2)//validamos si el camino es muy largo, comparando con bateria , o si es muy corto o no existe.
