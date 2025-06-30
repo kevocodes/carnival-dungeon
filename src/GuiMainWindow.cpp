@@ -176,9 +176,17 @@ void GuiMainWindow::setupMenus()
   connect(sidebar, &Sidebar::solveRequested, this, [&]()
           {
     SoundManager::instance().playSfx(Sfx::Accept);
-    showSolution(); });
+    if (autoSolving || gameOver || battery <= 0 || !grid || !currentCell)
+    {
+      // Si ya está auto-solucionando, o el juego ha terminado, no hacemos nada
+      return;
+    }
+    cancelAutoSolve();
+    showSolution(); 
+  });
   connect(sidebar, &Sidebar::restartRequested, this, [&]()
           {
+    cancelAutoSolve();
     SoundManager::instance().playSfx(Sfx::Accept);
     resetLevel(); });
   connect(sidebar, &Sidebar::loadRequested, this, [&]()
@@ -191,6 +199,7 @@ void GuiMainWindow::setupMenus()
     resetZoom(); });
   connect(sidebar, &Sidebar::leaveRequested, this, [&]()
           {
+    cancelAutoSolve();
     SoundManager::instance().playSfx(Sfx::Cancel);
     leaveGame(); });
 }
@@ -330,6 +339,11 @@ bool GuiMainWindow::loadLevel(const QString &path)
 // SLOT: abre un diálogo para elegir un mapa y lo carga
 void GuiMainWindow::loadMap()
 {
+  if (autoSolving) {
+    grid->resetVisited(); // Reiniciar celdas visitadas
+    grid->refreshTiles(turnCount); // Refrescar tiles
+    cancelAutoSolve(); // Cancelar auto-solución si está activa
+  }
   QString fileName = QFileDialog::getOpenFileName(
       this, "Seleccionar mapa", QCoreApplication::applicationDirPath(),
       "Map Files (*.map *.txt);;All Files (*)");
@@ -356,7 +370,7 @@ void GuiMainWindow::resetLevel()
 
 void GuiMainWindow::showSolution()
 {
-  if (gameOver || battery <= 0 || !grid || !currentCell) // Validar posicion de inicio de la solucion
+  if (autoSolving || gameOver || battery <= 0 || !grid || !currentCell) // Validar posicion de inicio de la solucion
     return;
 
   auto solution = GridSolver::solve(grid, currentCell, turnCount); // Obtenemos la ruta optima
@@ -368,14 +382,22 @@ void GuiMainWindow::showSolution()
     return;
   }
 
+  autoSolving = true;                        // Activamos el modo auto-solución
   view->viewport()->removeEventFilter(this); // Desactivamos input mouse
 
   auto moveNext = std::make_shared<std::function<void(int)>>();
 
   *moveNext = [this, moveNext, path](int stepIndex) mutable
   {
+    if (!autoSolving)
+    {
+      // Si se ha cancelado la auto-solución, salimos
+      return;
+    }
+
     if (stepIndex >= path.size())
     {
+      autoSolving = false;
       view->viewport()->installEventFilter(this);
       return;
     }
@@ -383,6 +405,7 @@ void GuiMainWindow::showSolution()
     TriangleCell *target = path[stepIndex];
     if (!target || !target->tileItem)
     {
+      autoSolving = false;
       qDebug() << "Null target or tileItem at step" << stepIndex;
       view->viewport()->installEventFilter(this);
       return;
@@ -390,6 +413,7 @@ void GuiMainWindow::showSolution()
 
     if (!canMoveTo(target))
     {
+      autoSolving = false;
       QMessageBox::warning(this, "Solución", "Movimiento inválido.");
       view->viewport()->installEventFilter(this);
       return;
@@ -409,7 +433,7 @@ void GuiMainWindow::showSolution()
             : (delta.y() > 0 ? PlayerItem::Down : PlayerItem::Up);
 
     player->walkTo(destCenter.x(), destCenter.y(), 300, dir);
-    view->animateCenterOn(destCenter, 300);
+    view->animateCenterOn(destCenter, 300); // animación de cámara para centrar en la celda
     grid->refreshTiles(turnCount);
     sidebar->setBattery(battery);
     updateViewStatusBar();
@@ -567,7 +591,7 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 
             // Realizar la animación de movimiento del personaje
             player->walkTo(destCenter.x(), destCenter.y(), 300, dir);
-            
+
             // 6) Si hay disfraz pendiente, lo recogemos tras la animación (un único disparo):
             if (willGetDisguise)
             {
@@ -702,4 +726,13 @@ void GuiMainWindow::leaveGame()
   resetGame();
   // Emite la señal para que el QStackedWidget vuelva al índice 0
   emit backToMenuRequested();
+}
+
+void GuiMainWindow::cancelAutoSolve()
+{
+  if (!autoSolving)
+    return;
+  autoSolving = false;
+  // Reinstala el eventFilter para volver a aceptar clics normales
+  view->viewport()->installEventFilter(this);
 }

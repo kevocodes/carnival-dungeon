@@ -18,6 +18,9 @@ public:
 
     // Refresca la escena con las celdas actuales
     void refreshTiles(int turn);
+
+    // Marcar como no visitadas todas las celdas
+    void resetVisited();
 };
 
 #endif // TRIANGULARGRID_H
