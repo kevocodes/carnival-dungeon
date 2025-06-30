@@ -27,6 +27,7 @@ add_executable(${PROJECT_NAME}
     src/StartScreen.cpp
     src/MapEditor.cpp
     src/SoundManager.cpp
+    src/GridSolver.cpp
     ${SPRITES}
     ${FONTS}
     ${SOUNDS}

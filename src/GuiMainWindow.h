@@ -6,6 +6,7 @@
 #include "ZoomableView.h"
 #include "TriangularGrid.h"
 #include "TriangleCell.h"
+#include"GridSolver.h"
 #include <QGraphicsScene>
 #include <QMainWindow>
 #include <QGraphicsPixmapItem>
