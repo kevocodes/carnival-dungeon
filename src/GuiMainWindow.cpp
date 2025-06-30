@@ -17,6 +17,7 @@
 #include <QGraphicsOpacityEffect>
 #include <QPixmap>
 #include <QDebug>
+
 #include <cmath>
 #include <functional>
 
@@ -382,6 +383,9 @@ void GuiMainWindow::showSolution()
     return;
   }
 
+  // Iniciar temporizador para medir tiempo de solución
+  autoSolveTimer.start();
+
   autoSolving = true;                        // Activamos el modo auto-solución
   view->viewport()->removeEventFilter(this); // Desactivamos input mouse
 
@@ -397,6 +401,9 @@ void GuiMainWindow::showSolution()
 
     if (stepIndex >= path.size())
     {
+      qreal secs = autoSolveTimer.elapsed() / 1000.0;
+      qDebug() << "Auto-solve terminado en" << secs << "segundos";
+
       autoSolving = false;
       view->viewport()->installEventFilter(this);
       return;
@@ -405,6 +412,9 @@ void GuiMainWindow::showSolution()
     TriangleCell *target = path[stepIndex];
     if (!target || !target->tileItem)
     {
+      qreal secs = autoSolveTimer.elapsed() / 1000.0;
+      qDebug() << "Auto-solve terminado en" << secs << "segundos";
+
       autoSolving = false;
       qDebug() << "Null target or tileItem at step" << stepIndex;
       view->viewport()->installEventFilter(this);
@@ -413,6 +423,9 @@ void GuiMainWindow::showSolution()
 
     if (!canMoveTo(target))
     {
+      qreal secs = autoSolveTimer.elapsed() / 1000.0;
+      qDebug() << "Auto-solve terminado en" << secs << "segundos";
+
       autoSolving = false;
       QMessageBox::warning(this, "Solución", "Movimiento inválido.");
       view->viewport()->installEventFilter(this);
@@ -454,6 +467,9 @@ void GuiMainWindow::showSolution()
 
       if (currentCell->isGoal)
       { // verificamos si estamos en destino
+        qreal secs = autoSolveTimer.elapsed() / 1000.0;
+        qDebug() << "Auto-solve terminado en" << secs << "segundos";
+
         SoundManager::instance().playBlockingSfx(Sfx::Win);
         gameOver = true;
         showEndBanner(true);
@@ -461,6 +477,9 @@ void GuiMainWindow::showSolution()
       }
       else if (battery == 0)
       {
+        qreal secs = autoSolveTimer.elapsed() / 1000.0;
+        qDebug() << "Auto-solve terminado en" << secs << "segundos";
+
         SoundManager::instance().playBlockingSfx(Sfx::GameOver);
         gameOver = true;
         showEndBanner(false);

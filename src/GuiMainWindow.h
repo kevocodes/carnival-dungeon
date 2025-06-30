@@ -7,9 +7,12 @@
 #include "TriangularGrid.h"
 #include "TriangleCell.h"
 #include"GridSolver.h"
+
 #include <QGraphicsScene>
 #include <QMainWindow>
 #include <QGraphicsPixmapItem>
+#include <QElapsedTimer>
+
 
 class GuiMainWindow : public QMainWindow
 {
@@ -60,6 +63,7 @@ private:
   Disguise currentDisguise = Disguise::None;
   QString currentMapPath; // ruta del mapa cargado
   QString defaultMapPath;
+  QElapsedTimer autoSolveTimer; // temporizador para medir tiempo de auto-solución
 
 
   // --- Lógica de juego ---
