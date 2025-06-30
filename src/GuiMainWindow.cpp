@@ -395,7 +395,7 @@ void GuiMainWindow::showSolution()
       return;
     }
 
-    path[stepIndex-1]->isVisited = true; // Marcar como visitada
+    path[stepIndex - 1]->isVisited = true; // Marcar como visitada
     SoundManager::instance().playSfx(Sfx::Move);
     battery--;
     turnCount++;
@@ -409,6 +409,7 @@ void GuiMainWindow::showSolution()
             : (delta.y() > 0 ? PlayerItem::Down : PlayerItem::Up);
 
     player->walkTo(destCenter.x(), destCenter.y(), 300, dir);
+    view->animateCenterOn(destCenter, 300);
     grid->refreshTiles(turnCount);
     sidebar->setBattery(battery);
     updateViewStatusBar();
@@ -566,7 +567,7 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 
             // Realizar la animación de movimiento del personaje
             player->walkTo(destCenter.x(), destCenter.y(), 300, dir);
-
+            
             // 6) Si hay disfraz pendiente, lo recogemos tras la animación (un único disparo):
             if (willGetDisguise)
             {
