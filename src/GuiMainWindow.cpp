@@ -182,8 +182,7 @@ void GuiMainWindow::setupMenus()
       return;
     }
     cancelAutoSolve();
-    showSolution(); 
-  });
+    showSolution(); });
   connect(sidebar, &Sidebar::restartRequested, this, [&]()
           {
     cancelAutoSolve();
@@ -339,10 +338,11 @@ bool GuiMainWindow::loadLevel(const QString &path)
 // SLOT: abre un diálogo para elegir un mapa y lo carga
 void GuiMainWindow::loadMap()
 {
-  if (autoSolving) {
-    grid->resetVisited(); // Reiniciar celdas visitadas
+  if (autoSolving)
+  {
+    grid->resetVisited();          // Reiniciar celdas visitadas
     grid->refreshTiles(turnCount); // Refrescar tiles
-    cancelAutoSolve(); // Cancelar auto-solución si está activa
+    cancelAutoSolve();             // Cancelar auto-solución si está activa
   }
   QString fileName = QFileDialog::getOpenFileName(
       this, "Seleccionar mapa", QCoreApplication::applicationDirPath(),
@@ -419,7 +419,8 @@ void GuiMainWindow::showSolution()
       return;
     }
 
-    path[stepIndex - 1]->isVisited = true; // Marcar como visitada
+    if (!currentCell->isStart)
+      currentCell->isVisited = true; // Marcar como visitada
     SoundManager::instance().playSfx(Sfx::Move);
     battery--;
     turnCount++;
