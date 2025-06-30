@@ -6,7 +6,12 @@
 #include <QQueue>
 #include <QVector>
 #include <QDebug>
+#include <QPair>
+#include <QtMath>       
 #include <algorithm>
+#include <set>
+#include <map>
+#include <queue>
 
 
 namespace GridSolver {
@@ -30,6 +35,9 @@ bool isStartValid(TriangularGrid* grid, TriangleCell* start) {
 
     return true;
 }
+
+
+
 
 // Helper: Verificar integridad
 void checkGridIntegrity(TriangularGrid* grid) {
@@ -88,7 +96,13 @@ void printPath(const QVector<TriangleCell*>& path) {
 }
 
 
-Solution solve(TriangularGrid* grid, TriangleCell* start) {
+#include <set>
+#include <map>
+#include <queue>
+
+
+//BFS con manejo de estado
+Solution GridSolver::solve(TriangularGrid* grid, TriangleCell* start) {
     Solution sol;
 
     if (!isStartValid(grid, start))
@@ -96,66 +110,76 @@ Solution solve(TriangularGrid* grid, TriangleCell* start) {
 
     checkGridIntegrity(grid);
 
-    QSet<TriangleCell*> visited;
-    QMap<TriangleCell*, TriangleCell*> parent;
-    QMap<TriangleCell*, int> turnAt; // Track turn number at each cell
-    QQueue<TriangleCell*> q;
+    std::set<SearchState> visited; //Set de visitados
+    std::map<SearchState, SearchState> parent;//set de padres o ancestros
+    std::map<SearchState, int> turnAt;
+    std::queue<SearchState> q;// Cola  para guardar los SearchState
 
-    q.enqueue(start);
-    visited.insert(start);
-    turnAt[start] = 1; // First move is turn 1
+    SearchState startState{start, Disguise::None};//Inicializamos el estado de busqueda sin disfraz
+    q.push(startState);
+    visited.insert(startState);
+    turnAt[startState] = 1;
 
-    TriangleCell* goal = nullptr;
+    SearchState goalState{};
+    bool found = false;
 
-    while (!q.isEmpty()) {
-        TriangleCell* current = q.dequeue();
-        if (!current) continue;
+    while (!q.empty()) {
+        SearchState current = q.front();
+        q.pop();
+        TriangleCell* cell = current.cell;
+        int turn = turnAt[current];
 
-        int currentTurn = turnAt[current];
-
-        if (current->isGoal) {
-            goal = current;
+        if (cell->isGoal) {
+            goalState = current;
+            found = true;
             break;
         }
 
-        for (TriangleCell* neighbor : current->neighbors) {
-            if (!neighbor || visited.contains(neighbor))
+        for (TriangleCell* neighbor : cell->neighbors) {// vemos las celdas adyacentes
+            if (!neighbor)
                 continue;
 
-            // Muro Estatico
-            if (neighbor->isWall)
+            if (neighbor->isWall)// si es un muro lo ignoramos
                 continue;
 
-            // No pasar si es muro cambiante en par o impar
-            bool even = (currentTurn % 2 == 0);
-            if ((even && neighbor->wallOnEven) || (!even && neighbor->wallOnOdd))
+            bool even = (turn % 2 == 0);
+            if ((even && neighbor->wallOnEven) || (!even && neighbor->wallOnOdd))// muro par o impar
                 continue;
 
-            // Se requiere disfraz.
-            if (neighbor->requiredDisguise != Disguise::None)
+            if (neighbor->requiredDisguise != Disguise::None &&
+                neighbor->requiredDisguise != current.disguise)
+                continue;// requiere de disfraz?
+
+            Disguise nextDisguise = current.disguise;
+            if (neighbor->givesDisguise != Disguise::None)
+                nextDisguise = neighbor->givesDisguise;
+
+            SearchState nextState{neighbor, nextDisguise};// llenamos el estado de busqueda con el disfraz si aplica
+            if (visited.count(nextState))
                 continue;
 
-
-            visited.insert(neighbor);
-            parent[neighbor] = current;
-            turnAt[neighbor] = currentTurn + 1; // Next turn
-            q.enqueue(neighbor);
+            visited.insert(nextState);
+            parent[nextState] = current;
+            turnAt[nextState] = turn + 1;// siguiente turno
+            q.push(nextState);
         }
     }
 
-    //Reconstruimos el camino y lo guardamos en sol.path
-    if (goal) {
-        TriangleCell* current = goal;
-        while (current && current != start) {
-            sol.path.prepend(current);
-            if (!parent.contains(current)) {
-                qDebug() << "GridSolver: Missing parent for cell, aborting path build";
-                sol.path.clear();
-                return sol;
+    if (found) {
+        QList<TriangleCell*> path;
+        SearchState current = goalState;
+
+        while (current.cell != start) {// Reconstruimos ruta optima en un vector
+            path.prepend(current.cell);
+            if (parent.find(current) == parent.end()) {
+                qDebug() << "GridSolver: Missing parent for state, aborting path build";
+                path.clear();
+                break;
             }
             current = parent[current];
         }
-        sol.path.prepend(start);
+        path.prepend(start);
+        sol.path = path.toVector();
     } else {
         qDebug() << "GridSolver: No goal found from start";
     }
@@ -169,6 +193,8 @@ Solution solve(TriangularGrid* grid, TriangleCell* start) {
 
     return sol;
 }
+
+
 
 
 } 
