@@ -296,9 +296,21 @@ bool GuiMainWindow::loadLevel(const QString &path)
   if (!currentCell)
     currentCell = grid->grid[0][0];
 
+  // Calculo de la ruta mas optima
+  auto solution = GridSolver::solve(grid, currentCell);
+  minTurnsToGoal = solution.path.size() - 1; // -1 porque no contamos la celda de inicio
+
+  // Inicializamos la batería con margen:
+  float factorFácil = 2.0f; // factor de dificultad fácil
+  if (minTurnsToGoal > 0) {
+    battery = minTurnsToGoal * factorFácil; // batería proporcional a la ruta
+  } else {
+    // si no hay ruta, batería por defecto o deshabilitar jugar
+    battery = 50; // valor por defecto
+  }
+  
   // Reiniciar estado de juego
   gameOver = false;
-  battery = 50;
   currentDisguise = Disguise::None;
   turnCount = 0;
 

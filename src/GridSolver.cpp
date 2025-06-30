@@ -95,14 +95,8 @@ void printPath(const QVector<TriangleCell*>& path) {
     }
 }
 
-
-#include <set>
-#include <map>
-#include <queue>
-
-
 //BFS con manejo de estado
-Solution GridSolver::solve(TriangularGrid* grid, TriangleCell* start) {
+Solution solve(TriangularGrid* grid, TriangleCell* start) {
     Solution sol;
 
     if (!isStartValid(grid, start))

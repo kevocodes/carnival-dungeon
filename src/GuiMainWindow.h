@@ -44,7 +44,7 @@ private:
   Sidebar *sidebar;
   TriangleCell *currentCell = nullptr;
 
-  // Nuevo contenedor de la vista + statusbar
+  // --- Contenedor de la vista + statusbar ---
   QWidget *viewContainer;
   QStatusBar *viewStatusBar;
   QLabel *viewBatteryLabel;
@@ -55,6 +55,7 @@ private:
   bool gameOver = false;
   int battery = 50;
   int turnCount = 0;
+  int minTurnsToGoal = 0; // mínimo de turnos para llegar a la meta
   Disguise currentDisguise = Disguise::None;
   QString currentMapPath; // ruta del mapa cargado
   QString defaultMapPath;
