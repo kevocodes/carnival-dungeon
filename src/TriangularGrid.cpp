@@ -15,7 +15,11 @@ static QString tileKeyForCell(const TriangleCell *tc, int r, int c, int turn)
 {
   bool even = (turn % 2) == 0;
   QString key;
-  if (tc->isWall)
+  if (tc->isVisited)
+  {
+    key = "visited_cell";
+  }
+  else if (tc->isWall)
   {
     key = "wall";
   }

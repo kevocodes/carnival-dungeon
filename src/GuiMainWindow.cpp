@@ -18,7 +18,7 @@
 #include <QPixmap>
 #include <QDebug>
 #include <cmath>
-#include <functional> 
+#include <functional>
 
 GuiMainWindow::GuiMainWindow(QWidget *parent)
     : QMainWindow(parent),
@@ -296,19 +296,22 @@ bool GuiMainWindow::loadLevel(const QString &path)
   if (!currentCell)
     currentCell = grid->grid[0][0];
 
-  // Calculo de la ruta mas optima
-  auto solution = GridSolver::solve(grid, currentCell);
+  // Calculo de la ruta mas optima desde el inicio hasta la meta
+  auto solution = GridSolver::solve(grid, currentCell, turnCount);
   minTurnsToGoal = solution.path.size() - 1; // -1 porque no contamos la celda de inicio
 
   // Inicializamos la batería con margen:
   float factorFácil = 2.0f; // factor de dificultad fácil
-  if (minTurnsToGoal > 0) {
+  if (minTurnsToGoal > 0)
+  {
     battery = minTurnsToGoal * factorFácil; // batería proporcional a la ruta
-  } else {
+  }
+  else
+  {
     // si no hay ruta, batería por defecto o deshabilitar jugar
     battery = 50; // valor por defecto
   }
-  
+
   // Reiniciar estado de juego
   gameOver = false;
   currentDisguise = Disguise::None;
@@ -344,99 +347,108 @@ void GuiMainWindow::resetLevel()
   if (!currentMapPath.isEmpty())
   {
     loadLevel(currentMapPath);
-     view->viewport()->installEventFilter(this);
+    view->viewport()->installEventFilter(this);
   }
-
 }
 
-// SLOT: mostrar solución 
+// SLOT: mostrar solución
 
 void GuiMainWindow::showSolution()
 {
-    if (gameOver || battery <= 0 || !grid || !currentCell)//Validar posicion de inicio de la solucion
-        return;
+  if (gameOver || battery <= 0 || !grid || !currentCell) // Validar posicion de inicio de la solucion
+    return;
 
-    auto solution = GridSolver::solve(grid, currentCell, turnCount);//Obtenemos la ruta optima
-    const auto path = solution.path;
+  auto solution = GridSolver::solve(grid, currentCell, turnCount); // Obtenemos la ruta optima
+  const auto path = solution.path;
 
-    if (path.isEmpty() || path.size() < 2)//validamos si el camino es muy largo, comparando con bateria , o si es muy corto o no existe.
+  if (path.isEmpty() || path.size() < 2) // validamos si el camino es muy largo, comparando con bateria , o si es muy corto o no existe.
+  {
+    QMessageBox::information(this, "Solución", "No se encontró un camino.");
+    return;
+  }
+
+  view->viewport()->removeEventFilter(this); // Desactivamos input mouse
+
+  auto moveNext = std::make_shared<std::function<void(int)>>();
+
+  *moveNext = [this, moveNext, path](int stepIndex) mutable
+  {
+    if (stepIndex >= path.size())
     {
-        QMessageBox::information(this, "Solución", "No se encontró un camino.");
-        return;
+      view->viewport()->installEventFilter(this);
+      return;
     }
 
-    view->viewport()->removeEventFilter(this);//Desactivamos input mouse
+    TriangleCell *target = path[stepIndex];
+    if (!target || !target->tileItem)
+    {
+      qDebug() << "Null target or tileItem at step" << stepIndex;
+      view->viewport()->installEventFilter(this);
+      return;
+    }
 
-    auto moveNext = std::make_shared<std::function<void(int)>>();
+    if (!canMoveTo(target))
+    {
+      QMessageBox::warning(this, "Solución", "Movimiento inválido.");
+      view->viewport()->installEventFilter(this);
+      return;
+    }
 
-    *moveNext = [this, moveNext, path](int stepIndex) mutable {
-        if (stepIndex >= path.size()) {
-            view->viewport()->installEventFilter(this);
-            return;
-        }
+    path[stepIndex-1]->isVisited = true; // Marcar como visitada
+    SoundManager::instance().playSfx(Sfx::Move);
+    battery--;
+    turnCount++;
+    currentCell = target;
 
-        TriangleCell* target = path[stepIndex];
-        if (!target || !target->tileItem) {
-            qDebug() << "Null target or tileItem at step" << stepIndex;
-            view->viewport()->installEventFilter(this);
-            return;
-        }
+    QPointF destCenter = target->tileItem->pos() + QPointF(TILE_SIDE / 2, TILE_SIDE * std::sqrt(3.0f) / 4.0f);
+    QPointF delta = destCenter - player->pos();
+    PlayerItem::Direction dir =
+        qAbs(delta.x()) > qAbs(delta.y())
+            ? (delta.x() > 0 ? PlayerItem::Right : PlayerItem::Left)
+            : (delta.y() > 0 ? PlayerItem::Down : PlayerItem::Up);
 
-        if (!canMoveTo(target)) {
-            QMessageBox::warning(this, "Solución", "Movimiento inválido.");
-            view->viewport()->installEventFilter(this);
-            return;
-        }
+    player->walkTo(destCenter.x(), destCenter.y(), 300, dir);
+    grid->refreshTiles(turnCount);
+    sidebar->setBattery(battery);
+    updateViewStatusBar();
 
-        battery--;
-        turnCount++;
-        currentCell = target;
+    const bool gotDisguise = target->givesDisguise != Disguise::None;
+    Disguise newDisguise = target->givesDisguise;
 
-        QPointF destCenter = target->tileItem->pos() + QPointF(TILE_SIDE / 2, TILE_SIDE * std::sqrt(3.0f) / 4.0f);
-        QPointF delta = destCenter - player->pos();
-        PlayerItem::Direction dir =
-            qAbs(delta.x()) > qAbs(delta.y())
-                ? (delta.x() > 0 ? PlayerItem::Right : PlayerItem::Left)
-                : (delta.y() > 0 ? PlayerItem::Down : PlayerItem::Up);
+    QTimer::singleShot(300, this, [=]() mutable { // Delay entre cada movimiento
+      if (gotDisguise)
+      {
+        SoundManager::instance().playSfx(Sfx::GrabDisguise);
+        currentDisguise = newDisguise;
+        currentCell->givesDisguise = Disguise::None;
+        updatePlayerSprite();
+        sidebar->setPortrait(QPixmap(QString(":/sprites/ui/pic_%1.png").arg(disguiseKey(currentDisguise))));
+      }
 
-        player->walkTo(destCenter.x(), destCenter.y(), 300, dir);
-        grid->refreshTiles(turnCount);
-        sidebar->setBattery(battery);
-        updateViewStatusBar();
+      if (currentCell->isGoal)
+      { // verificamos si estamos en destino
+        SoundManager::instance().playBlockingSfx(Sfx::Win);
+        gameOver = true;
+        showEndBanner(true);
+        return;
+      }
+      else if (battery == 0)
+      {
+        SoundManager::instance().playBlockingSfx(Sfx::GameOver);
+        gameOver = true;
+        showEndBanner(false);
+        return;
+      }
 
-        const bool gotDisguise = target->givesDisguise != Disguise::None;
-        Disguise newDisguise = target->givesDisguise;
+      QTimer::singleShot(50, this, [=]()
+                         {
+                           (*moveNext)(stepIndex + 1); // Incrementamos el indice
+                         });
+    });
+  };
 
-        QTimer::singleShot(300, this, [=]() mutable {//Delay entre cada movimiento
-            if (gotDisguise) {
-                currentDisguise = newDisguise;
-                currentCell->givesDisguise = Disguise::None;
-                updatePlayerSprite();
-                sidebar->setPortrait(QPixmap(QString(":/sprites/ui/pic_%1.png").arg(disguiseKey(currentDisguise))));
-            }
-
-            if (currentCell->isGoal) {//verificamos si estamos en destino
-                gameOver = true;
-                showEndBanner(true);
-                return;
-            }
-            else if (battery == 0) {
-                gameOver = true;
-                showEndBanner(false);
-                return;
-            }
-
-            QTimer::singleShot(50, this, [=]() {
-                (*moveNext)(stepIndex + 1);  //Incrementamos el indice
-            });
-        });
-    };
-
-    (*moveNext)(1);
+  (*moveNext)(1);
 }
-
-
-
 
 // SLOT: resetea el zoom de la vista al estado original
 void GuiMainWindow::resetZoom()

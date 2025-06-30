@@ -28,7 +28,7 @@ void AssetManager::loadAssets() {
         "base_cell","wall","changing_wall",
         "give_knight","give_skull","give_troll","give_viking","give_wizard",
         "requires_knight","requires_skull","requires_troll",
-        "requires_viking","requires_wizard","start","goal"
+        "requires_viking","requires_wizard","start","goal", "visited_cell"
     }) loadTile(t);
 
     // changing_wall inactive

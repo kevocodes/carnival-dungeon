@@ -108,6 +108,9 @@
     <!-- start -->
     <file>sprites/scenario/start/start_down.png</file>
     <file>sprites/scenario/start/start_up.png</file>
+    <!-- visited_cell -->
+    <file>sprites/scenario/visited_cell/visited_cell_down.png</file>
+    <file>sprites/scenario/visited_cell/visited_cell_up.png</file>
     <!-- wall -->
     <file>sprites/scenario/wall/wall_down.png</file>
     <file>sprites/scenario/wall/wall_up.png</file>
