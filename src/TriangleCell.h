@@ -13,7 +13,7 @@ public:
   bool isWall;
   bool isGoal;
   bool isStart;
-  bool isVisited;
+  bool isVisited = false;
 
   Disguise givesDisguise;
   Disguise requiredDisguise;

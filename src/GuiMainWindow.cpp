@@ -197,8 +197,8 @@ void GuiMainWindow::setupMenus()
 
 void GuiMainWindow::setupSidebar()
 {
-  sidebar->setBattery(battery);
   sidebar->setBatteryRange(battery);
+  sidebar->setBattery(battery);
   sidebar->setPortrait(
       QPixmap(QString(":/sprites/ui/pic_%1.png")
                   .arg(disguiseKey(currentDisguise))));
@@ -320,6 +320,7 @@ bool GuiMainWindow::loadLevel(const QString &path)
   setupPlayer();
   setupSidebar();
   updateViewStatusBar();
+  resetZoom();
 
   view->centerOn(currentCell->tileItem);
 
