@@ -8,7 +8,7 @@ StartScreen::StartScreen(QWidget *parent)
   : QWidget(parent)
 {
   // — Preparamos el sonido de “Accept”
-  SoundManager &soundManager = SoundManager::instance();
+  SoundManager& soundManager = SoundManager::instance();
   
   // fondo oscuro
   setAutoFillBackground(true);

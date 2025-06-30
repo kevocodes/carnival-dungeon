@@ -34,6 +34,9 @@ void SoundManager::initSfx()
   makeEffect(Sfx::Accept, QLatin1String("qrc:/sounds/sfx/accept.wav"));
   makeEffect(Sfx::Cancel, QLatin1String("qrc:/sounds/sfx/cancel.wav"));
   makeEffect(Sfx::Select, QLatin1String("qrc:/sounds/sfx/select.wav"));
+  makeEffect(Sfx::Alert, QLatin1String("qrc:/sounds/sfx/alert.wav"));
+  makeEffect(Sfx::Move, QLatin1String("qrc:/sounds/sfx/move.wav"));
+  makeEffect(Sfx::Put, QLatin1String("qrc:/sounds/sfx/put.wav"));
   // ... más SFX
 
   // Pre-carga: un pequeño play/stop para que el buffer quede listo

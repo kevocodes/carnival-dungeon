@@ -13,6 +13,9 @@ enum class Sfx {
     Accept,
     Cancel,
     Select,
+    Alert,
+    Put,
+    Move,
     // ... añade más según tus necesidades
 };
 
