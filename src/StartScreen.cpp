@@ -91,6 +91,7 @@ void StartScreen::onToggleMute()
   btnMute_->setIcon(QIcon(ico));
 }
 
+// Redimensiona el botón Mute al cambiar el tamaño de la ventana
 void StartScreen::resizeEvent(QResizeEvent *ev)
 {
   QWidget::resizeEvent(ev);

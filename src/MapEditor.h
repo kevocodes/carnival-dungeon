@@ -13,7 +13,7 @@
 #include "TriangularGrid.h"
 #include "DisguiseUtils.h"
 
-static constexpr int MAX_MAP_SIZE = 50;
+static constexpr int MAX_MAP_SIZE = 25; // Tamaño máximo del mapa
 
 class MapEditor : public QWidget
 {
@@ -23,25 +23,24 @@ public:
   explicit MapEditor(QWidget *parent = nullptr);
 
 public slots:
-  /// Llamar cada vez que quieras reiniciar TODO el editor a su estado original
-  void resetEditor();
+  void resetEditor(); // Reinicia el editor, limpiando la escena y el grid
 
 signals:
-  void backToMenuRequested();
+  void backToMenuRequested(); // Señal para regresar al menú principal
 
 private slots:
-  void newMap();
-  void saveLevel();
-  void loadLevel();
-  void selectBrush(int id);
-  void onViewportClick(const QPointF &scenePt);
-  void onBackClicked();
+  void newMap();                                // Crea un nuevo mapa con el tamaño especificado
+  void saveLevel();                             // Guarda el nivel actual en un archivo
+  void loadLevel();                             // Carga un nivel desde un archivo
+  void selectBrush(int id);                     // Selecciona un brush por su ID
+  void onViewportClick(const QPointF &scenePt); // Maneja los clicks en el viewport
+  void onBackClicked();                         // Maneja el evento de clic en el botón "Atrás"
 
 protected:
-  bool eventFilter(QObject *obj, QEvent *ev) override;
+  bool eventFilter(QObject *obj, QEvent *ev) override; // Filtro de eventos para manejar clicks en el viewport
 
 private:
-  enum Brush
+  enum Brush // Enumeración de tipos de brush
   {
     B_Start,
     B_Goal,
@@ -59,9 +58,9 @@ private:
     D_ReqViking
   };
 
-  void buildPalette();
-  void applyBrushToCell(TriangleCell *tc);
-  void centerScene();
+  void buildPalette();                     // Construye la paleta de brushes
+  void applyBrushToCell(TriangleCell *tc); // Aplica el brush actual a la celda especificada
+  void centerScene();                      // Centra la escena en el área ocupada por los items
 
   // Layout controles
   QVBoxLayout *ctrlLayout_;

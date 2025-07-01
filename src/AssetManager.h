@@ -6,16 +6,16 @@
 #include <QMap>
 #include <QString>
 
-class AssetManager {
+class AssetManager
+{
 public:
-    static void loadAssets();  
-    // claves: "knight_iddle", "knight_walk_down", ..., "base_cell_down", "goal_up", etc.
-    static const QVector<QPixmap>& characterFrames(const QString& key);
-    static const QPixmap&          tilePixmap       (const QString& key);
+  static void loadAssets();                                           // Carga los assets desde los recursos
+  static const QVector<QPixmap> &characterFrames(const QString &key); // Devuelve los frames de un personaje
+  static const QPixmap &tilePixmap(const QString &key);               // Devuelve el pixmap de un tile
 
 private:
-    static inline QMap<QString,QVector<QPixmap>> _charMap;
-    static inline QMap<QString,QPixmap>          _tileMap;
+  static inline QMap<QString, QVector<QPixmap>> _charMap; // Mapa de personajes y sus frames
+  static inline QMap<QString, QPixmap> _tileMap;          // Mapa de tiles y sus pixmaps
 };
 
 #endif // ASSETMANAGER_H

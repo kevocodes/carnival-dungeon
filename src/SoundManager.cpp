@@ -1,8 +1,7 @@
-// SoundManager.cpp
 #include "SoundManager.h"
-
 #include <QCoreApplication>
 
+// Singleton de SoundManager
 SoundManager &SoundManager::instance()
 {
   static SoundManager mgr;
@@ -20,6 +19,7 @@ SoundManager::SoundManager(QObject *parent)
   m_musicPlayer->setPlaylist(nullptr);
 }
 
+// Inicializa los efectos de sonido
 void SoundManager::initSfx()
 {
   auto makeEffect = [&](Sfx id, const QString &path)
@@ -45,6 +45,7 @@ void SoundManager::initSfx()
   preloadAllSfx();
 }
 
+// Pre-carga todos los efectos de sonido
 void SoundManager::preloadAllSfx()
 {
   for (auto *fx : m_sfxMap)
@@ -56,6 +57,7 @@ void SoundManager::preloadAllSfx()
   }
 }
 
+// Reproduce un efecto de sonido no bloqueante
 void SoundManager::playSfx(Sfx id)
 {
   if (m_muted)
@@ -69,6 +71,7 @@ void SoundManager::playSfx(Sfx id)
   }
 }
 
+// Reproduce un efecto de sonido bloqueante
 void SoundManager::playBlockingSfx(Sfx id)
 {
   if (m_muted)
@@ -82,7 +85,7 @@ void SoundManager::playBlockingSfx(Sfx id)
 
     fx->play();
 
-    // 1) ¿La música estaba sonando? la pausamos
+    // 1) La música estaba sonando? la pausamos
     bool wasPlaying = m_musicPlayer->state() == QMediaPlayer::PlayingState;
     if (wasPlaying)
       m_musicPlayer->pause();
@@ -106,6 +109,7 @@ void SoundManager::playBlockingSfx(Sfx id)
   }
 }
 
+// Inicializa las listas de reproducción de música
 void SoundManager::initPlaylists()
 {
   auto makeList = [&](MusicMood m, const QStringList &tracks)
@@ -123,6 +127,7 @@ void SoundManager::initPlaylists()
   makeList(MusicMood::Editor, {"qrc:/sounds/music/editor/chill.ogg"});
 }
 
+// Reproduce música de fondo según el estado del juego
 void SoundManager::playMusic(MusicMood mood)
 {
   if (auto it = m_playlists.find(mood); it != m_playlists.end())
@@ -132,44 +137,52 @@ void SoundManager::playMusic(MusicMood mood)
   }
 }
 
+// Detiene la música de fondo
 void SoundManager::stopMusic()
 {
   m_musicPlayer->stop();
 }
 
+// Pausa la música de fondo
 void SoundManager::pauseMusic()
 {
   if (m_musicPlayer->state() == QMediaPlayer::PlayingState)
     m_musicPlayer->pause();
 }
 
+// Reanuda la música de fondo si estaba pausada
 void SoundManager::resumeMusic()
 {
   if (m_musicPlayer->state() == QMediaPlayer::PausedState)
     m_musicPlayer->play();
 }
 
+// Establece el volumen de la música de fondo
 void SoundManager::setMusicVolume(qreal v)
 {
   m_musicPlayer->setVolume(int(v * 100));
 }
 
+// Obtiene el volumen de la música de fondo
 qreal SoundManager::musicVolume() const
 {
   return m_musicPlayer->volume() / 100.0;
 }
 
+// Establece el estado de silencio
 void SoundManager::setMuted(bool on)
 {
   m_muted = on;
   m_musicPlayer->setMuted(on);
 }
 
+// Verifica si el sonido está silenciado
 bool SoundManager::isMuted() const
 {
   return m_muted;
 }
 
+// Alterna el estado de silencio
 void SoundManager::toggleMute()
 {
   setMuted(!m_muted);

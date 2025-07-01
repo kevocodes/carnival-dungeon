@@ -1,7 +1,7 @@
 #ifndef SCALECONFIG_H
 #define SCALECONFIG_H
 
-// Este es el lado en escena que quieres para tu tile base (en px de escena)
+// Este valor se usa para calcular la escala de todos los sprites de escenario
 static constexpr float TILE_SIDE       = 46.0f;
 // Tamaño original del PNG (px)
 static constexpr float BASE_SPRITE_PX  = 192.0f;

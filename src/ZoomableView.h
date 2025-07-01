@@ -19,10 +19,10 @@ public:
         setRenderHint(QPainter::SmoothPixmapTransform, false);
     }
 
-    void animateCenterOn(const QPointF &scenePoint, int duration = 300);
+    void animateCenterOn(const QPointF &scenePoint, int duration = 300); // Animar el centrado en un punto
 
 protected:
-    void wheelEvent(QWheelEvent* event) override {
+    void wheelEvent(QWheelEvent* event) override { // Manejo de zoom con rueda del ratón
         constexpr double step = 1.15;
         // Obtenemos el factor de escala actual (suponemos uniforme)
         double current = transform().m11();
@@ -41,7 +41,7 @@ protected:
         }
     }
 
-    void keyPressEvent(QKeyEvent* event) override {
+    void keyPressEvent(QKeyEvent* event) override { // Cambiar modo de arrastre con espacio
         if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
             setDragMode(dragMode() == QGraphicsView::NoDrag
                         ? QGraphicsView::ScrollHandDrag
@@ -51,8 +51,8 @@ protected:
     }
 
 private:
-    double _minScale;
-    double _maxScale;
+    double _minScale; // 50% de zoom mínimo
+    double _maxScale; // 300% de zoom máximo
 };
 
 #endif // ZOOMABLEVIEW_H

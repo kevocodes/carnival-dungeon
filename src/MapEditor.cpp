@@ -136,27 +136,26 @@ MapEditor::MapEditor(QWidget *parent)
   h->addWidget(view_, 1);
 
   // — Conexiones —
-  connect(btnNew_, &QPushButton::clicked, this, [&]()
-          {
+  connect(btnNew_, &QPushButton::clicked, this, [&]() { // Reiniciar el editor
     SoundManager::instance().playSfx(Sfx::Accept);
-    newMap(); });
-  connect(btnSave_, &QPushButton::clicked, this, [&]()
-          { saveLevel(); });
-  connect(btnLoad_, &QPushButton::clicked, this, [&]()
-          {
+    newMap();
+  });
+  connect(btnSave_, &QPushButton::clicked, this, [&]() { // Guardar el nivel
+    saveLevel();
+  });
+  connect(btnLoad_, &QPushButton::clicked, this, [&]() { // Cargar un nivel
     SoundManager::instance().playSfx(Sfx::Accept);
-    loadLevel(); });
-  connect(btnResetZoom_, &QPushButton::clicked, view_, [&]()
-          {
+    loadLevel();
+  });
+  connect(btnResetZoom_, &QPushButton::clicked, view_, [&]() { // Reiniciar zoom
     SoundManager::instance().playSfx(Sfx::Accept);
-    view_->resetTransform(); });
-  connect(btnBack_, &QPushButton::clicked, this, [&]()
-          {
+    view_->resetTransform();
+  });
+  connect(btnBack_, &QPushButton::clicked, this, [&]() { // Volver al menú principal
     SoundManager::instance().playSfx(Sfx::Cancel);
-    emit backToMenuRequested(); });
-  // connect(paletteGroup_, QOverload<int>::of(&QButtonGroup::idClicked),
-  //         this, &MapEditor::selectBrush);
-  connect(paletteGroup_, QOverload<int>::of(&QButtonGroup::idClicked),this, [&](int id) {
+    emit backToMenuRequested();
+  });
+  connect(paletteGroup_, QOverload<int>::of(&QButtonGroup::idClicked), this, [&](int id) { // Seleccionar un brush
     selectBrush(id);
     SoundManager::instance().playSfx(Sfx::Select);
   });
@@ -179,12 +178,14 @@ MapEditor::MapEditor(QWidget *parent)
   spinSize_->setStyleSheet(SPIN_QSS);
 }
 
+// Construir paleta de brushes
 void MapEditor::buildPalette()
 {
-  auto *grpS = new QGroupBox("Structural Cells");
+  // Crear grupos de botones para los brushes
+  auto *grpS = new QGroupBox("Structural Cells"); // Grupo para celdas estructurales
   grpS->setStyleSheet(GROUPBOX_QSS);
   auto *layS = new QHBoxLayout(grpS);
-  auto *grpD = new QGroupBox("Disguise Cells");
+  auto *grpD = new QGroupBox("Disguise Cells"); // Grupo para celdas de disfraz
   grpD->setStyleSheet(GROUPBOX_QSS);
   auto *layD = new QHBoxLayout(grpD);
 
@@ -221,6 +222,7 @@ void MapEditor::buildPalette()
   ctrlLayout_->addWidget(grpD);
 }
 
+// Crear un nuevo mapa con el tamaño especificado
 void MapEditor::newMap()
 {
   // primero, seleccionamos visualmente el Base Brush:
@@ -228,13 +230,17 @@ void MapEditor::newMap()
   {
     baseBtn->setChecked(true);
   }
+
   currentBrush_ = B_Base;
 
+  // Si ya hay un grid, lo eliminamos
   if (grid_)
   {
     delete grid_;
     grid_ = nullptr;
   }
+
+  // Limpiar la escena y crear un nuevo grid
   scene_->clear();
   int N = spinSize_->value();
   grid_ = new TriangularGrid(N, N);
@@ -242,11 +248,13 @@ void MapEditor::newMap()
   centerScene();
 }
 
+// Seleccionar un brush por su ID
 void MapEditor::selectBrush(int id)
 {
   currentBrush_ = Brush(id);
 }
 
+// Event filter para manejar clicks en el viewport
 bool MapEditor::eventFilter(QObject *obj, QEvent *ev)
 {
   if (obj == view_->viewport() && ev->type() == QEvent::MouseButtonPress)
@@ -254,6 +262,8 @@ bool MapEditor::eventFilter(QObject *obj, QEvent *ev)
     // Si está en pan mode, que QGraphicsView lo maneje (no editemos)
     if (view_->dragMode() == QGraphicsView::ScrollHandDrag)
       return false;
+
+    // Si no, procesamos el click
     auto *me = static_cast<QMouseEvent *>(ev);
     QPointF scenePt = view_->mapToScene(me->pos());
     onViewportClick(scenePt);
@@ -262,7 +272,8 @@ bool MapEditor::eventFilter(QObject *obj, QEvent *ev)
   return QWidget::eventFilter(obj, ev);
 }
 
-void MapEditor::onViewportClick(const QPointF &scenePt)
+// Manejar clicks en el viewport
+void MapEditor::onViewportClick(const QPointF &scenePt) 
 {
   // Igual que en GuiMainWindow: recorremos items en esa posición
   auto hits = scene_->items(scenePt);
@@ -285,6 +296,7 @@ void MapEditor::onViewportClick(const QPointF &scenePt)
   }
 }
 
+// Aplicar el brush actual a la celda seleccionada 
 void MapEditor::applyBrushToCell(TriangleCell *tc)
 {
   // Si estamos pintando START o GOAL, primero despejamos el anterior
@@ -357,6 +369,7 @@ void MapEditor::applyBrushToCell(TriangleCell *tc)
   }
 }
 
+// Guardar el nivel actual en un archivo
 void MapEditor::saveLevel()
 {
   // 1) Validar que haya exactamente una START y una GOAL
@@ -378,8 +391,8 @@ void MapEditor::saveLevel()
     QMessageBox::warning(
         this,
         "Invalid map",
-        QString("El mapa debe tener exactamente %1 casilla de inicio y %2 casilla de fin.\n"
-                "Actualmente: %3 inicio, %4 fin.")
+        QString("Map must have exactly 1 start and 1 goal tile.\n"
+                "Currently: %3 start, %4 goal.")
             .arg(1)
             .arg(1)
             .arg(countS)
@@ -408,9 +421,10 @@ void MapEditor::saveLevel()
   if (!f.open(QIODevice::WriteOnly | QIODevice::Text))
   {
     SoundManager::instance().playSfx(Sfx::Alert);
-    QMessageBox::warning(this, "Error", "No se pudo escribir el fichero");
+    QMessageBox::warning(this, "Error", "Cannot open file for writing");
     return;
   }
+
   QTextStream out(&f);
 
   for (int r = 0; r < grid_->rows; ++r)
@@ -455,6 +469,7 @@ void MapEditor::saveLevel()
   }
 }
 
+// Cargar un nivel desde un archivo
 void MapEditor::loadLevel()
 {
   QString fn = QFileDialog::getOpenFileName(this, "Load Map", QDir::homePath(), "Map Files (*.map)");
@@ -464,9 +479,10 @@ void MapEditor::loadLevel()
   if (!newGrid)
   {
     SoundManager::instance().playSfx(Sfx::Alert);
-    QMessageBox::warning(this, "Error", "No se pudo cargar el mapa porque el formato es incorrecto o el archivo es corrupto.");
+    QMessageBox::warning(this, "Error", "Cannot load map file because the format is invalid or the file is corrupted.");
     return;
   }
+
   delete grid_;
   grid_ = newGrid;
   scene_->clear();
@@ -474,6 +490,7 @@ void MapEditor::loadLevel()
   centerScene();
 }
 
+// Centrar la escena en el área ocupada por los items
 void MapEditor::centerScene()
 {
   QRectF bounds = scene_->itemsBoundingRect();
@@ -482,6 +499,7 @@ void MapEditor::centerScene()
   view_->centerOn(bounds.center());
 }
 
+// Reiniciar el editor
 void MapEditor::resetEditor()
 {
   // 1) Vuelve el tamaño al valor por defecto
@@ -499,6 +517,7 @@ void MapEditor::resetEditor()
   newMap();
 }
 
+// Manejar el evento de clic en el botón "Atrás"
 void MapEditor::onBackClicked()
 {
   // 1) Reset completo del editor

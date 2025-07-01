@@ -6,13 +6,12 @@
 #include "ZoomableView.h"
 #include "TriangularGrid.h"
 #include "TriangleCell.h"
-#include"GridSolver.h"
+#include "GridSolver.h"
 
 #include <QGraphicsScene>
 #include <QMainWindow>
 #include <QGraphicsPixmapItem>
 #include <QElapsedTimer>
-
 
 class GuiMainWindow : public QMainWindow
 {
@@ -34,8 +33,8 @@ private slots:
   void loadMap();      // slot para cargar un mapa desde fichero
   void resetLevel();   // slot para reiniciar el nivel actual
   void showSolution(); // slot para mostrar la solución (pendiente)
-  void resetZoom();    // ← slot para resetear zoom
-  void resetGame();   // slot para reiniciar el juego
+  void resetZoom();    // slot para resetear zoom
+  void resetGame();    // slot para reiniciar el juego
 
 private:
   // --- UI principal ---
@@ -58,13 +57,12 @@ private:
   bool gameOver = false;
   int battery = 50;
   int turnCount = 0;
-  int minTurnsToGoal = 0; // mínimo de turnos para llegar a la meta
+  int minTurnsToGoal = 0;   // mínimo de turnos para llegar a la meta
   bool autoSolving = false; // si se está auto-resolviendo el nivel
   Disguise currentDisguise = Disguise::None;
   QString currentMapPath; // ruta del mapa cargado
   QString defaultMapPath;
   QElapsedTimer autoSolveTimer; // temporizador para medir tiempo de auto-solución
-
 
   // --- Lógica de juego ---
 
@@ -78,7 +76,7 @@ private:
   void repositionBanner();
 
   // Cancelar la auto-solución si se está ejecutando
-  void cancelAutoSolve(); 
+  void cancelAutoSolve();
 
   // --- Inicializadores ---
 
