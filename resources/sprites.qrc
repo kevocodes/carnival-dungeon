@@ -1,0 +1,140 @@
+<RCC>
+  <!-- PERSONAJES -->
+  <qresource prefix="/">
+    <!-- CHARACTERS -->
+    <!-- main character -->
+    <file>sprites/characters/main_character/main_character_iddle_1.png</file>
+    <file>sprites/characters/main_character/main_character_walk_down_1.png</file>
+    <file>sprites/characters/main_character/main_character_walk_down_2.png</file>
+    <file>sprites/characters/main_character/main_character_walk_left_1.png</file>
+    <file>sprites/characters/main_character/main_character_walk_left_2.png</file>
+    <file>sprites/characters/main_character/main_character_walk_right_1.png</file>
+    <file>sprites/characters/main_character/main_character_walk_right_2.png</file>
+    <file>sprites/characters/main_character/main_character_walk_up_1.png</file>
+    <file>sprites/characters/main_character/main_character_walk_up_2.png</file>
+    <!-- knight -->
+    <file>sprites/characters/knight/knight_iddle_1.png</file>
+    <file>sprites/characters/knight/knight_walk_down_1.png</file>
+    <file>sprites/characters/knight/knight_walk_down_2.png</file>
+    <file>sprites/characters/knight/knight_walk_left_1.png</file>
+    <file>sprites/characters/knight/knight_walk_left_2.png</file>
+    <file>sprites/characters/knight/knight_walk_right_1.png</file>
+    <file>sprites/characters/knight/knight_walk_right_2.png</file>
+    <file>sprites/characters/knight/knight_walk_up_1.png</file>
+    <file>sprites/characters/knight/knight_walk_up_2.png</file>
+    <!-- skull -->
+    <file>sprites/characters/skull/skull_iddle_1.png</file>
+    <file>sprites/characters/skull/skull_walk_down_1.png</file>
+    <file>sprites/characters/skull/skull_walk_down_2.png</file>
+    <file>sprites/characters/skull/skull_walk_left_1.png</file>
+    <file>sprites/characters/skull/skull_walk_left_2.png</file>
+    <file>sprites/characters/skull/skull_walk_right_1.png</file>
+    <file>sprites/characters/skull/skull_walk_right_2.png</file>
+    <file>sprites/characters/skull/skull_walk_up_1.png</file>
+    <file>sprites/characters/skull/skull_walk_up_2.png</file>
+    <!-- troll -->
+    <file>sprites/characters/troll/troll_iddle_1.png</file>
+    <file>sprites/characters/troll/troll_walk_down_1.png</file>
+    <file>sprites/characters/troll/troll_walk_down_2.png</file>
+    <file>sprites/characters/troll/troll_walk_left_1.png</file>
+    <file>sprites/characters/troll/troll_walk_left_2.png</file>
+    <file>sprites/characters/troll/troll_walk_right_1.png</file>  
+    <file>sprites/characters/troll/troll_walk_right_2.png</file>
+    <file>sprites/characters/troll/troll_walk_up_1.png</file>
+    <file>sprites/characters/troll/troll_walk_up_2.png</file>
+    <!-- viking -->
+    <file>sprites/characters/viking/viking_iddle_1.png</file>
+    <file>sprites/characters/viking/viking_walk_down_1.png</file>
+    <file>sprites/characters/viking/viking_walk_down_2.png</file>
+    <file>sprites/characters/viking/viking_walk_left_1.png</file>
+    <file>sprites/characters/viking/viking_walk_left_2.png</file>
+    <file>sprites/characters/viking/viking_walk_right_1.png</file>
+    <file>sprites/characters/viking/viking_walk_right_2.png</file>
+    <file>sprites/characters/viking/viking_walk_up_1.png</file>
+    <file>sprites/characters/viking/viking_walk_up_2.png</file>
+    <!-- wizard -->
+    <file>sprites/characters/wizard/wizard_iddle_1.png</file>
+    <file>sprites/characters/wizard/wizard_walk_down_1.png</file>
+    <file>sprites/characters/wizard/wizard_walk_down_2.png</file>
+    <file>sprites/characters/wizard/wizard_walk_left_1.png</file>
+    <file>sprites/characters/wizard/wizard_walk_left_2.png</file>
+    <file>sprites/characters/wizard/wizard_walk_right_1.png</file>
+    <file>sprites/characters/wizard/wizard_walk_right_2.png</file>
+    <file>sprites/characters/wizard/wizard_walk_up_1.png</file>
+    <file>sprites/characters/wizard/wizard_walk_up_2.png</file>
+
+    <!-- SCENARIO -->
+    <!-- base cell -->
+    <file>sprites/scenario/base_cell/base_cell_down.png</file>
+    <file>sprites/scenario/base_cell/base_cell_up.png</file>
+    <!-- changing wall -->
+    <file>sprites/scenario/changing_wall/changing_wall_down.png</file>
+    <file>sprites/scenario/changing_wall/changing_wall_up.png</file>
+    <file>sprites/scenario/changing_wall/inactive_changing_wall_down.png</file>
+    <file>sprites/scenario/changing_wall/inactive_changing_wall_up.png</file>
+    <!-- give knight -->
+    <file>sprites/scenario/give_knight/give_knight_down.png</file>
+    <file>sprites/scenario/give_knight/give_knight_up.png</file>
+    <!-- give skull -->
+    <file>sprites/scenario/give_skull/give_skull_down.png</file>
+    <file>sprites/scenario/give_skull/give_skull_up.png</file>
+    <!-- give troll -->
+    <file>sprites/scenario/give_troll/give_troll_down.png</file>
+    <file>sprites/scenario/give_troll/give_troll_up.png</file>
+    <!-- give viking -->
+    <file>sprites/scenario/give_viking/give_viking_down.png</file>
+    <file>sprites/scenario/give_viking/give_viking_up.png</file>
+    <!-- give wizard -->
+    <file>sprites/scenario/give_wizard/give_wizard_down.png</file>
+    <file>sprites/scenario/give_wizard/give_wizard_up.png</file>
+    <!-- goal -->
+    <file>sprites/scenario/goal/goal_down.png</file>
+    <file>sprites/scenario/goal/goal_up.png</file>
+    <!-- requires knight -->
+    <file>sprites/scenario/requires_knight/requires_knight_down.png</file>
+    <file>sprites/scenario/requires_knight/requires_knight_up.png</file>
+    <!-- requires skull -->
+    <file>sprites/scenario/requires_skull/requires_skull_down.png</file>
+    <file>sprites/scenario/requires_skull/requires_skull_up.png</file>
+    <!-- requires troll -->
+    <file>sprites/scenario/requires_troll/requires_troll_down.png</file>
+    <file>sprites/scenario/requires_troll/requires_troll_up.png</file>
+    <!-- requires viking -->
+    <file>sprites/scenario/requires_viking/requires_viking_down.png</file>
+    <file>sprites/scenario/requires_viking/requires_viking_up.png</file>
+    <!-- requires wizard -->
+    <file>sprites/scenario/requires_wizard/requires_wizard_down.png</file>
+    <file>sprites/scenario/requires_wizard/requires_wizard_up.png</file>
+    <!-- start -->
+    <file>sprites/scenario/start/start_down.png</file>
+    <file>sprites/scenario/start/start_up.png</file>
+    <!-- visited_cell -->
+    <file>sprites/scenario/visited_cell/visited_cell_down.png</file>
+    <file>sprites/scenario/visited_cell/visited_cell_up.png</file>
+    <!-- wall -->
+    <file>sprites/scenario/wall/wall_down.png</file>
+    <file>sprites/scenario/wall/wall_up.png</file>
+
+    <!-- UI -->
+    <file>sprites/ui/btn_battery.png</file>
+    <file>sprites/ui/btn_leave.png</file>
+    <file>sprites/ui/btn_load.png</file>
+    <file>sprites/ui/btn_reset_zoom.png</file>
+    <file>sprites/ui/btn_restart.png</file>
+    <file>sprites/ui/btn_solve.png</file>
+    <file>sprites/ui/btn_play.png</file>
+    <file>sprites/ui/btn_map_editor.png</file>
+    <file>sprites/ui/btn_save.png</file>
+    <file>sprites/ui/pic_knight.png</file>
+    <file>sprites/ui/pic_main_character.png</file>
+    <file>sprites/ui/pic_skull.png</file>
+    <file>sprites/ui/pic_troll.png</file>
+    <file>sprites/ui/pic_viking.png</file>
+    <file>sprites/ui/pic_wizard.png</file>
+    <file>sprites/ui/msg_lose.png</file>
+    <file>sprites/ui/msg_win.png</file>
+    <file>sprites/ui/logo.png</file>
+    <file>sprites/ui/btn_mute_off.png</file>
+    <file>sprites/ui/btn_mute_on.png</file>
+  </qresource>
+</RCC>
