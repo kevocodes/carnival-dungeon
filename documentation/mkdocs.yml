@@ -12,6 +12,9 @@ nav:
 
   - Reporte Técnico:
       - Algoritmos: technical_report/algorithms.md
+      - Biblioteca Gráfica: technical_report/graphics_library.md
+      - Visualización de la Aplicación: technical_report/visualization.md
+      - Desafios Enfrentados: technical_report/challenges.md
 
 theme:
   name: material
@@ -43,6 +46,7 @@ theme:
         name: Switch to system preference
 
 markdown_extensions:
+  - mdx_math
   - admonition
   - pymdownx.inlinehilite
   - pymdownx.snippets
@@ -59,3 +63,6 @@ markdown_extensions:
 
 extra:
   generator: false
+
+extra_javascript:
+  - https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.4/MathJax.js?config=TeX-AMS-MML_HTMLorMML
