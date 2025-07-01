@@ -251,8 +251,8 @@ bool GuiMainWindow::loadLevel(const QString &path)
     QMessageBox::warning(
         this,
         "Invalid Map",
-          QString("Map must have exactly 1 start and 1 goal.\n"
-            "Found: %1 starts and %2 goals.")
+        QString("Map must have exactly 1 start and 1 goal.\n"
+                "Found: %1 starts and %2 goals.")
             .arg(countS)
             .arg(countG));
     delete newGrid;
@@ -332,6 +332,7 @@ bool GuiMainWindow::loadLevel(const QString &path)
 
   // Reiniciar estado de juego
   gameOver = false;
+  autoSolving = false;
   currentDisguise = Disguise::None;
   turnCount = 0;
   setupPlayer();
@@ -378,8 +379,11 @@ void GuiMainWindow::resetLevel()
 // SLOT: mostrar solución
 void GuiMainWindow::showSolution()
 {
+  // 0) Reiniciamos el nivel al estado inicial
+  resetLevel();
+
   if (autoSolving || gameOver || battery <= 0 || !grid || !currentCell) // Validar posicion de inicio de la solucion
-    return;
+  return;
 
   auto solution = GridSolver::solve(grid, currentCell, turnCount); // Obtenemos la ruta optima
   const auto path = solution.path;
