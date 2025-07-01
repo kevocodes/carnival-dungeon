@@ -111,13 +111,14 @@ TriangularGrid::TriangularGrid(int R, int C)
   }
 }
 
-TriangularGrid::~TriangularGrid()
+TriangularGrid::~TriangularGrid() // Destructor
 {
   for (auto &row : grid)
     for (auto *cell : row)
       delete cell;
 }
 
+// Dibuja todas las celdas en la escena
 void TriangularGrid::addToScene(QGraphicsScene *scene, float side)
 {
   // 1) computamos enteros pixel‐perfect
@@ -161,6 +162,7 @@ void TriangularGrid::addToScene(QGraphicsScene *scene, float side)
   }
 }
 
+// Refresca la escena con las celdas actuales
 void TriangularGrid::refreshTiles(int turn)
 {
   for (int r = 0; r < rows; ++r)
@@ -176,6 +178,7 @@ void TriangularGrid::refreshTiles(int turn)
   }
 }
 
+// Marcar como no visitadas todas las celdas
 void TriangularGrid::resetVisited()
 {
   for (int r = 0; r < rows; ++r)

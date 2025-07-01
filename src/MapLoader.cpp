@@ -11,7 +11,7 @@ TriangularGrid *MapLoader::loadFromFile(const QString &path)
   QFile f(path);
   if (!f.open(QIODevice::ReadOnly | QIODevice::Text))
   {
-    qWarning() << "MapLoader: no se pudo abrir" << path;
+    qWarning() << "MapLoader: Cannot open" << path;
     return nullptr;
   }
 
@@ -28,7 +28,7 @@ TriangularGrid *MapLoader::loadFromFile(const QString &path)
 
   if (lines.isEmpty())
   {
-    qWarning() << "MapLoader: fichero vacío o solo comentarios";
+    qWarning() << "MapLoader: empty file or no valid lines found in" << path;
     return nullptr;
   }
 
@@ -39,8 +39,8 @@ TriangularGrid *MapLoader::loadFromFile(const QString &path)
   {
     if (lines[i].size() != cols)
     {
-      qWarning() << "MapLoader: línea" << i << "tiene longitud"
-                 << lines[i].size() << "pero se esperaban" << cols;
+      qWarning() << "MapLoader: line" << i << "has length"
+                 << lines[i].size() << "but expected" << cols;
       return nullptr;
     }
   }
@@ -50,7 +50,7 @@ TriangularGrid *MapLoader::loadFromFile(const QString &path)
 
   // Validamos que no exceda el máximo permitido
   if (rows > MAX_MAP_SIZE || cols > MAX_MAP_SIZE) {
-    qWarning() << "MapLoader: mapa demasiado grande (" << rows << "x" << cols << "), máximo permitido es" << MAX_MAP_SIZE;
+    qWarning() << "MapLoader: map too large (" << rows << "x" << cols << "), maximum allowed is" << MAX_MAP_SIZE;
     return nullptr;
   }
 
@@ -116,7 +116,7 @@ TriangularGrid *MapLoader::loadFromFile(const QString &path)
       case '.':
         break;
       default:
-        qWarning() << "MapLoader: carácter no reconocido" << ch << "en (" << r << "," << c << ")";
+        qWarning() << "MapLoader: unrecognized character" << ch << "at (" << r << "," << c << ")";
         break;
       }
     }

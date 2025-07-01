@@ -12,7 +12,7 @@ class PlayerItem : public QObject, public QGraphicsPixmapItem
   Q_OBJECT
   Q_PROPERTY(QPointF pos READ pos WRITE setPos)
 public:
-  enum Direction
+  enum Direction // Enumeración de direcciones
   {
     Down = 0,
     Left = 1,
@@ -22,12 +22,10 @@ public:
 
   explicit PlayerItem(QGraphicsItem *parent = nullptr);
 
-  // baseName: e.g. "main_character" o "knight"
-  void loadSprites(const QString &baseName);
+  void loadSprites(const QString &baseName); // carga los sprites desde un directorio base
 
-  // Mueve de forma interpolada y anima frames
-  void walkTo(qreal destX, qreal destY, int durationMs, Direction dir);
-  
+  void walkTo(qreal destX, qreal destY, int durationMs, Direction dir); // inicia una animación de movimiento
+
 private slots:
   void onFrameTimeout(); // dispara cada vez que toca cambiar frame
   void onMoveFinished(); // disparado cuando acaba la animación de posición

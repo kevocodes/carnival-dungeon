@@ -17,6 +17,7 @@
 #include <QGraphicsOpacityEffect>
 #include <QPixmap>
 #include <QDebug>
+
 #include <cmath>
 #include <functional>
 
@@ -32,7 +33,7 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
       viewTurnLabel(nullptr),
       viewDisguiseLabel(nullptr)
 {
-  // 1) Widget central + layout horizontal
+  // Widget central + layout horizontal
   auto *central = new QWidget(this);
   central->setAutoFillBackground(true);
   {
@@ -44,20 +45,20 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
   h->setSpacing(0);
   h->setContentsMargins(0, 0, 0, 0);
 
-  // 2) Sidebar a la izquierda
+  // Sidebar a la izquierda
   sidebar->setFixedWidth(260);
   h->addWidget(sidebar);
 
-  // 3) Contenedor de la vista + statusbar
+  // Contenedor de la vista + statusbar
   viewContainer = new QWidget(central);
   auto *vlay = new QVBoxLayout(viewContainer);
   vlay->setContentsMargins(0, 0, 0, 0);
   vlay->setSpacing(0);
 
-  // 3a) ZoomableView
+  // ZoomableView
   view = new ZoomableView(scene, this);
 
-  // ——— Overlay para el banner ———
+  // ——— Overlay para el banner de game over y win ———
   endBannerLabel = new QLabel(view->viewport());
   endBannerLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
   endBannerLabel->setVisible(false);
@@ -69,7 +70,7 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
   view->viewport()->installEventFilter(this);
   vlay->addWidget(view, /*stretch=*/1);
 
-  // 3b) StatusBar propio de la vista
+  // StatusBar propio de ZoomableView
   viewStatusBar = new QStatusBar(viewContainer);
   viewStatusBar->setSizeGripEnabled(false);
   viewStatusBar->setContentsMargins(0, 0, 20, 0);
@@ -103,38 +104,41 @@ GuiMainWindow::GuiMainWindow(QWidget *parent)
   viewStatusBar->addPermanentWidget(viewBatteryLabel);
   viewStatusBar->addPermanentWidget(viewDisguiseLabel);
 
-  vlay->addWidget(viewStatusBar);
+  vlay->addWidget(viewStatusBar); // Añadimos la barra de estado al layout
 
-  h->addWidget(viewContainer, /*stretch=*/1);
+  h->addWidget(viewContainer, /*stretch=*/1); // Añadimos el contenedor de vista al layout principal
 
-  setCentralWidget(central);
+  setCentralWidget(central); // Establecemos el widget central
 
-  // 4) Menús, sidebar y status inicial
+  // Menús, sidebar y status inicial
   setupMenus();
   setupSidebar();
 
-  // 5) Ruta y carga del mapa por defecto
+  // Ruta y carga del mapa por defecto
   defaultMapPath = QCoreApplication::applicationDirPath() + "/maps/default.map";
   currentMapPath = defaultMapPath;
-  if (!loadLevel(defaultMapPath))
+  if (!loadLevel(defaultMapPath)) // Si falla, mostramos un mensaje
   {
-    QMessageBox::critical(this, "Error", "No se pudo cargar el mapa por defecto.");
+    SoundManager::instance().playSfx(Sfx::Alert);
+    QMessageBox::critical(this, "Error", "Can't load default map.");
   }
 }
 
+// Destructor: libera recursos
 GuiMainWindow::~GuiMainWindow()
 {
   delete grid;
 }
 
+// Actualiza la barra de estado de la vista con información del juego
 void GuiMainWindow::updateViewStatusBar()
 {
-  // 1) Batería y turno siguen igual
+  // Actualizamos los textos de la barra de estado
   viewBatteryLabel->setText(QString("🔋 %1").arg(battery));
   viewTurnLabel->setText(
-      QString("🔄 %1").arg((turnCount % 2) == 0 ? "Par" : "Impar"));
+      QString("🔄 %1").arg((turnCount % 2) == 0 ? "Even" : "Odd"));
 
-  // 2) Elegimos un emoji por cada Disguise
+  // Elegimos un emoji por cada Disguise
   QString disguiseEmoji;
   switch (currentDisguise)
   {
@@ -156,13 +160,12 @@ void GuiMainWindow::updateViewStatusBar()
   case Disguise::Wizard:
     disguiseEmoji = "🧙";
     break;
-  // añade tantos casos como tengas en tu enum Disguise
   default:
     disguiseEmoji = "?";
     break;
   }
 
-  // 3) Y mostramos emoji + nombre legible del disfraz
+  // Mostramos emoji + nombre legible del disfraz
   viewDisguiseLabel->setText(
       QString("%1 %2")
           .arg(disguiseEmoji)
@@ -173,8 +176,8 @@ void GuiMainWindow::updateViewStatusBar()
 void GuiMainWindow::setupMenus()
 {
   // sidebar → slots
-  connect(sidebar, &Sidebar::solveRequested, this, [&]()
-          {
+
+  connect(sidebar, &Sidebar::solveRequested, this, [&]() { // SLOT: mostrar solución
     SoundManager::instance().playSfx(Sfx::Accept);
     if (autoSolving || gameOver || battery <= 0 || !grid || !currentCell)
     {
@@ -182,32 +185,34 @@ void GuiMainWindow::setupMenus()
       return;
     }
     cancelAutoSolve();
-    showSolution(); });
-  connect(sidebar, &Sidebar::restartRequested, this, [&]()
-          {
+    showSolution();
+  });
+  connect(sidebar, &Sidebar::restartRequested, this, [&]() { // SLOT: reiniciar nivel
     cancelAutoSolve();
     SoundManager::instance().playSfx(Sfx::Accept);
-    resetLevel(); });
-  connect(sidebar, &Sidebar::loadRequested, this, [&]()
-          {
+    resetLevel();
+  });
+  connect(sidebar, &Sidebar::loadRequested, this, [&]() { // SLOT: cargar mapa
     SoundManager::instance().playSfx(Sfx::Accept);
-    loadMap(); });
-  connect(sidebar, &Sidebar::resetZoomRequested, this, [&]()
-          {
+    loadMap();
+  });
+  connect(sidebar, &Sidebar::resetZoomRequested, this, [&]() { // SLOT: resetear zoom
     SoundManager::instance().playSfx(Sfx::Accept);
-    resetZoom(); });
-  connect(sidebar, &Sidebar::leaveRequested, this, [&]()
-          {
+    resetZoom();
+  });
+  connect(sidebar, &Sidebar::leaveRequested, this, [&]() { // SLOT: salir del juego
     cancelAutoSolve();
     SoundManager::instance().playSfx(Sfx::Cancel);
-    leaveGame(); });
+    leaveGame();
+  });
 }
 
+// Configura la barra lateral con información del juego
 void GuiMainWindow::setupSidebar()
 {
-  sidebar->setBatteryRange(battery);
-  sidebar->setBattery(battery);
-  sidebar->setPortrait(
+  sidebar->setBatteryRange(battery); // Establece el rango de batería
+  sidebar->setBattery(battery);      // Establece la batería actual
+  sidebar->setPortrait(              // Establece el retrato del jugador
       QPixmap(QString(":/sprites/ui/pic_%1.png")
                   .arg(disguiseKey(currentDisguise))));
 }
@@ -221,11 +226,12 @@ bool GuiMainWindow::loadLevel(const QString &path)
   {
     // si no se cumple, avisamos y no cargamos
     SoundManager::instance().playSfx(Sfx::Alert);
-    QMessageBox::warning(this, "Error", "El mapa no tiene la estructura correcta.");
+    QMessageBox::warning(this, "Error", "Map does not have the correct structure.");
+
     return false;
   }
 
-  // 2) Validación: debe haber exactamente UNA start y UNA goal
+  // 2) Validación: debe haber exactamente UNA "start" y UNA "goal"
   int countS = 0, countG = 0;
   for (int r = 0; r < newGrid->rows; ++r)
   {
@@ -244,15 +250,16 @@ bool GuiMainWindow::loadLevel(const QString &path)
     SoundManager::instance().playSfx(Sfx::Alert);
     QMessageBox::warning(
         this,
-        "Mapa inválido",
-        QString("El mapa debe tener exactamente 1 inicio y 1 fin.\n"
-                "Encontrados: %1 inicios y %2 fines.")
+        "Invalid Map",
+          QString("Map must have exactly 1 start and 1 goal.\n"
+            "Found: %1 starts and %2 goals.")
             .arg(countS)
             .arg(countG));
     delete newGrid;
     return false;
   }
 
+  // 3) Si hay un banner de fin de juego, lo ocultamos
   if (endBannerLabel)
     endBannerLabel->setVisible(false);
 
@@ -264,7 +271,9 @@ bool GuiMainWindow::loadLevel(const QString &path)
     endBannerItem = nullptr;
   }
 
-  // ——— PRIMERO: Destruyo mi sprite si existe ———
+  // 4) Limpiar el grid actual y la escena
+
+  // Si hay un playerItem, lo eliminamos
   if (player)
   {
     scene->removeItem(player);
@@ -301,6 +310,7 @@ bool GuiMainWindow::loadLevel(const QString &path)
     if (currentCell)
       break;
   }
+  // Si no se encuentra la celda de inicio, usamos la primera celda
   if (!currentCell)
     currentCell = grid->grid[0][0];
 
@@ -309,22 +319,21 @@ bool GuiMainWindow::loadLevel(const QString &path)
   minTurnsToGoal = solution.path.size() - 1; // -1 porque no contamos la celda de inicio
 
   // Inicializamos la batería con margen:
-  float factorFácil = 2.0f; // factor de dificultad fácil
+  float easyFactor = 2.0f; // factor de dificultad fácil
   if (minTurnsToGoal > 0)
   {
-    battery = minTurnsToGoal * factorFácil; // batería proporcional a la ruta
+    battery = minTurnsToGoal * easyFactor; // batería proporcional a la ruta
   }
   else
   {
     // si no hay ruta, batería por defecto o deshabilitar jugar
-    battery = 50; // valor por defecto
+    battery = 75; // valor por defecto
   }
 
   // Reiniciar estado de juego
   gameOver = false;
   currentDisguise = Disguise::None;
   turnCount = 0;
-
   setupPlayer();
   setupSidebar();
   updateViewStatusBar();
@@ -345,7 +354,7 @@ void GuiMainWindow::loadMap()
     cancelAutoSolve();             // Cancelar auto-solución si está activa
   }
   QString fileName = QFileDialog::getOpenFileName(
-      this, "Seleccionar mapa", QCoreApplication::applicationDirPath(),
+      this, "Select Map", QCoreApplication::applicationDirPath(),
       "Map Files (*.map *.txt);;All Files (*)");
   if (fileName.isEmpty())
     return;
@@ -367,7 +376,6 @@ void GuiMainWindow::resetLevel()
 }
 
 // SLOT: mostrar solución
-
 void GuiMainWindow::showSolution()
 {
   if (autoSolving || gameOver || battery <= 0 || !grid || !currentCell) // Validar posicion de inicio de la solucion
@@ -378,9 +386,13 @@ void GuiMainWindow::showSolution()
 
   if (path.isEmpty() || path.size() < 2) // validamos si el camino es muy largo, comparando con bateria , o si es muy corto o no existe.
   {
-    QMessageBox::information(this, "Solución", "No se encontró un camino.");
+    SoundManager::instance().playSfx(Sfx::Alert);
+    QMessageBox::information(this, "Solution", "Doesn't have a valid path to the goal.");
     return;
   }
+
+  // Iniciar temporizador para medir tiempo de solución
+  autoSolveTimer.start();
 
   autoSolving = true;                        // Activamos el modo auto-solución
   view->viewport()->removeEventFilter(this); // Desactivamos input mouse
@@ -397,6 +409,9 @@ void GuiMainWindow::showSolution()
 
     if (stepIndex >= path.size())
     {
+      qreal secs = autoSolveTimer.elapsed() / 1000.0;
+      qDebug() << "Auto-solve finished in" << secs << "seconds";
+
       autoSolving = false;
       view->viewport()->installEventFilter(this);
       return;
@@ -405,6 +420,9 @@ void GuiMainWindow::showSolution()
     TriangleCell *target = path[stepIndex];
     if (!target || !target->tileItem)
     {
+      qreal secs = autoSolveTimer.elapsed() / 1000.0;
+      qDebug() << "Auto-solve finished in" << secs << "seconds";
+
       autoSolving = false;
       qDebug() << "Null target or tileItem at step" << stepIndex;
       view->viewport()->installEventFilter(this);
@@ -413,8 +431,12 @@ void GuiMainWindow::showSolution()
 
     if (!canMoveTo(target))
     {
+      qreal secs = autoSolveTimer.elapsed() / 1000.0;
+      qDebug() << "Auto-solve finished in" << secs << "seconds";
+
       autoSolving = false;
-      QMessageBox::warning(this, "Solución", "Movimiento inválido.");
+      SoundManager::instance().playSfx(Sfx::Alert);
+      QMessageBox::warning(this, "Solution", "Invalid movement.");
       view->viewport()->installEventFilter(this);
       return;
     }
@@ -454,6 +476,9 @@ void GuiMainWindow::showSolution()
 
       if (currentCell->isGoal)
       { // verificamos si estamos en destino
+        qreal secs = autoSolveTimer.elapsed() / 1000.0;
+        qDebug() << "Auto-solve finished in" << secs << "seconds";
+
         SoundManager::instance().playBlockingSfx(Sfx::Win);
         gameOver = true;
         showEndBanner(true);
@@ -461,6 +486,9 @@ void GuiMainWindow::showSolution()
       }
       else if (battery == 0)
       {
+        qreal secs = autoSolveTimer.elapsed() / 1000.0;
+        qDebug() << "Auto-solve finished in" << secs << "seconds";
+
         SoundManager::instance().playBlockingSfx(Sfx::GameOver);
         gameOver = true;
         showEndBanner(false);
@@ -483,11 +511,11 @@ void GuiMainWindow::resetZoom()
   if (view)
   {
     view->resetTransform();
-    // opcional: centrar en la celda actual
     view->centerOn(currentCell->tileItem);
   }
 }
 
+// SLOT: Comprueba si se puede mover a una celda destino
 bool GuiMainWindow::canMoveTo(TriangleCell *dest)
 {
   if (gameOver)
@@ -512,9 +540,10 @@ bool GuiMainWindow::canMoveTo(TriangleCell *dest)
   return false;
 }
 
+// SLOT: Muestra el banner de fin de juego (victoria o derrota)
 bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
 {
-  if (obj == view->viewport() && ev->type() == QEvent::Resize)
+  if (obj == view->viewport() && ev->type() == QEvent::Resize) // Reposicionar banner al redimensionar
   {
     repositionBanner();
   }
@@ -653,14 +682,16 @@ bool GuiMainWindow::eventFilter(QObject *obj, QEvent *ev)
   return QMainWindow::eventFilter(obj, ev);
 }
 
-// Crea el PlayerItem la primera vez o tras resetear nivel
+// SLOT: Crea el PlayerItem la primera vez o tras resetear nivel
 void GuiMainWindow::setupPlayer()
 {
+  // Si ya hay un playerItem, lo eliminamos
   if (player)
   {
     scene->removeItem(player);
     delete player;
   }
+
   player = new PlayerItem();
   // 1) Carga sprites del personaje correspondiente a currentDisguise
   player->loadSprites(disguiseKey(currentDisguise));
@@ -670,22 +701,25 @@ void GuiMainWindow::setupPlayer()
   const float triH = TILE_SIDE * std::sqrt(3.0f) / 2.0f;
   QPointF center = currentCell->tileItem->pos() + QPointF(halfW, triH * 0.5f);
 
+  // 2) Posicionamos el PlayerItem en el centro de la celda actual
   player->setPos(center);
   player->setZValue(1);
   scene->addItem(player);
 }
 
-// Actualiza solo los sprites del jugador (sin recrear el item ni cambiar posición)
+// SLOT: Actualiza solo los sprites del jugador (sin recrear el item ni cambiar posición)
 void GuiMainWindow::updatePlayerSprite()
 {
   if (!player)
     return;
+
   player->loadSprites(disguiseKey(currentDisguise));
   // Opcional: ajusta su pixmap actual a la pose idle
   player->setPixmap(
       AssetManager::characterFrames(disguiseKey(currentDisguise) + "_iddle")[0]);
 }
 
+// SLOT: Muestra el banner de fin de juego (victoria o derrota)
 void GuiMainWindow::showEndBanner(bool victory)
 {
   // 1) elige recurso
@@ -703,6 +737,7 @@ void GuiMainWindow::showEndBanner(bool victory)
   repositionBanner();
 }
 
+// SLOT: Reposiciona el banner de fin de juego al centro del viewport
 void GuiMainWindow::repositionBanner()
 {
   if (!endBannerLabel->isVisible())
@@ -714,6 +749,7 @@ void GuiMainWindow::repositionBanner()
                        (vw.height() - pw.height()) / 2);
 }
 
+// SLOT: Reinicia completamente la partida
 void GuiMainWindow::resetGame()
 {
   // Volver a cargar TODO desde el mapa por defecto
@@ -721,6 +757,7 @@ void GuiMainWindow::resetGame()
   loadLevel(defaultMapPath);
 }
 
+// SLOT: Sale del juego y vuelve al menú principal
 void GuiMainWindow::leaveGame()
 {
   // Reinicia completamente la partida
@@ -729,6 +766,7 @@ void GuiMainWindow::leaveGame()
   emit backToMenuRequested();
 }
 
+// SLOT: Cancela la auto-solución si está en curso
 void GuiMainWindow::cancelAutoSolve()
 {
   if (!autoSolving)

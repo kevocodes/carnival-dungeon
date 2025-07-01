@@ -20,22 +20,18 @@ public:
   void setBattery(int value);
   // Actualizar rango de batería (0–maxValue)
   void setBatteryRange(int maxValue);
-  
 
 signals:
-  void solveRequested();
-  void restartRequested();
-  void loadRequested();
-  void resetZoomRequested();
-  void leaveRequested();
+  void solveRequested();     // Resuelve el laberinto
+  void restartRequested();   // Reinicia el laberinto
+  void loadRequested();      // Carga un laberinto desde un archivo
+  void resetZoomRequested(); // Resetea el zoom de la vista
+  void leaveRequested();     // Sale al menú principal
 
 private:
   QLabel *portrait_;
   BatteryWidget *batteryBar_;
   QPushButton *btnSolve_, *btnRestart_, *btnLoad_, *btnResetZoom_, *btnLeave_;
-
-  // recalcula el stylesheet de batteryBar_ según su tamaño actual
-  void applyBatteryStyle(const QString &chunkColor);
 };
 
 #endif // SIDEBAR_H

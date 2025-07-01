@@ -27,6 +27,8 @@ PlayerItem::PlayerItem(QGraphicsItem *parent)
   connect(_idleTimer, &QTimer::timeout, this, &PlayerItem::onIdleTimeout);
 }
 
+
+// Cargar los sprites del personaje
 void PlayerItem::loadSprites(const QString &baseName)
 {
   _currentBase = baseName;
@@ -35,7 +37,7 @@ void PlayerItem::loadSprites(const QString &baseName)
   auto &idleFrames = AssetManager::characterFrames(baseName + "_iddle");
   if (idleFrames.isEmpty())
   {
-    qWarning() << "No idle frames for" << baseName;
+    qWarning() << "No iddle frames for" << baseName;
     return;
   }
   _idlePixmap = idleFrames[0];
@@ -48,7 +50,6 @@ void PlayerItem::loadSprites(const QString &baseName)
   // — aplica la escala uniforme —
   setScale(PLAYER_SCALE);
 
-  // — carga los demás frames (walk_down, walk_left, …) —
   auto loadDir = [&](Direction d, const QString &dir)
   {
     _frames[d] = AssetManager::characterFrames(baseName + "_walk_" + dir);
@@ -81,7 +82,6 @@ void PlayerItem::walkTo(qreal x, qreal y, int duration, Direction dir)
 }
 
 // ————— SLOTS —————
-
 void PlayerItem::onFrameTimeout()
 {
   auto &v = _frames[_currentDir];

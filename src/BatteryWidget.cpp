@@ -2,18 +2,18 @@
 #include <QPainter>
 #include <QtMath>
 
-
-static const QColor OK_COLOR   = QColor( 80, 160,  80, 200 );  // verde suave con algo de transparencia
-static const QColor WARN_COLOR = QColor(200, 100, 100, 200 );  // rojo apagado
+static const QColor OK_COLOR = QColor(80, 160, 80, 200);     // verde suave con algo de transparencia
+static const QColor WARN_COLOR = QColor(200, 100, 100, 200); // rojo apagado
 
 BatteryWidget::BatteryWidget(QWidget *parent)
     : QWidget(parent),
-      _frame(":/sprites/ui/btn_battery.png")
+      _frame(":/sprites/ui/btn_battery.png") // PNG del marco de la bateria
 {
   // fijamos un tamaño por defecto; el Sidebar luego lo ajusta a 234×46
   setFixedSize(_frame.size());
 }
 
+// Establece el rango de la batería (mínimo y máximo)
 void BatteryWidget::setRange(int minimum, int maximum)
 {
   _min = minimum;
@@ -25,21 +25,24 @@ void BatteryWidget::setRange(int minimum, int maximum)
   update();
 }
 
+// Establece el valor actual de la batería
 void BatteryWidget::setValue(int value)
 {
   _value = qBound(_min, value, _max);
   update();
 }
 
+// Establece el umbral a partir del cual pinta en rojo
 void BatteryWidget::setWarningThreshold(int threshold)
 {
   _warnThreshold = threshold;
   update();
 }
 
-void BatteryWidget::paintEvent(QPaintEvent* /*event*/)
+// Pintar el relleno de la batería
+void BatteryWidget::paintEvent(QPaintEvent * /*event*/)
 {
-  QPainter p(this);
+  QPainter p(this); // pintor para el widget
   // 1) dibujamos el marco completo, escalado a todo el widget
   p.drawPixmap(rect(), _frame);
 

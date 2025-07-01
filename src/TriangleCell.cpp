@@ -8,9 +8,10 @@ TriangleCell::TriangleCell(int r, int c, bool up)
       wallOnEven(false), wallOnOdd(false),
       tileItem(nullptr)
 {
-    neighbors.fill(nullptr);
+    neighbors.fill(nullptr); // Inicializa el array de vecinos a nullptr
 }
 
+// Setea un vecino en la posición indicada (0, 1 o 2)
 void TriangleCell::setNeighbor(int idx, TriangleCell* neigh) {
     if (idx >= 0 && idx < 3)
         neighbors[idx] = neigh;

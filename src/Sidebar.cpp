@@ -73,6 +73,7 @@ Sidebar::Sidebar(QWidget *parent)
   connect(btnLeave_, &QPushButton::clicked, this, &Sidebar::leaveRequested);
 }
 
+// Establece el retrato del personaje
 void Sidebar::setPortrait(const QPixmap &pm)
 {
   if (pm.isNull())
@@ -83,11 +84,14 @@ void Sidebar::setPortrait(const QPixmap &pm)
       Qt::SmoothTransformation));
 }
 
+// Actualiza la barra de batería con un valor entre 0 y 100
 void Sidebar::setBattery(int value)
 {
   batteryBar_->setValue(value);
 }
 
+// Establece el rango de la batería, asegurando que el valor máximo sea al menos 1
+// y calculando un umbral de advertencia del 20% del valor máximo
 void Sidebar::setBatteryRange(int maxValue)
 {
   // aseguramos que maxValue sea al menos 1
