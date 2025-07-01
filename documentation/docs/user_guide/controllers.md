@@ -67,7 +67,7 @@ Si la celda clickeada no cumple con las condiciones anteriores:
 El indicador de batería muestra cuánta energía le queda al jugador antes de que el juego finalice. Cada paso realizado por el personaje consume una unidad de batería. Si la batería llega a cero, la partida termina y se muestra una pantalla de derrota.
 
 * Qué hace: Informa visualmente el número de movimientos restantes.
-* Cómo se muestra: A través de un icono de batería o número visible en el HUD.
+* Cómo se muestra: A través de una barra que se encuentra abajo del personaje durante la partida.
 * Cuándo cambia: Se actualiza automáticamente con cada movimiento realizado.
 
     ![Bateria](../img/bateria.png)
@@ -92,7 +92,7 @@ El jugador puede obtener disfraces especiales durante la partida, y cada uno per
 
 ## Ingreso al editor desde el botón "Map editor"
 
-El editor de mapas puede abrirse desde el botón "Map editor" ubicado en la pantalla principal o en la interfaz durante la partida. Permite modificar mapas existentes o crear otros nuevos.
+El editor de mapas puede abrirse desde el botón "Map editor" ubicado en la pantalla principal. Permite modificar mapas existentes o crear otros nuevos.
 
 * Qué hace: Abre el modo de edición.
 * Cómo se activa: Clic izquierdo sobre el botón "Map editor".
