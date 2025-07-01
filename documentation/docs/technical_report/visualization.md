@@ -4,6 +4,25 @@
 
 El videojuego *Calabozo Carnaval* utiliza el modelo de **escena-vista** de Qt para representar visualmente el entorno de juego. Este modelo se basa en las clases `QGraphicsScene` y `QGraphicsView`, que permiten una manipulación detallada de elementos gráficos, ideal para renderizar una grilla de celdas triangulares, un jugador animado y elementos interactivos como disfraces o muros.
 
+### Justificación del tamaño máximo del mapa
+
+Durante el desarrollo se realizaron pruebas para determinar el tamaño máximo razonable del mapa que puede soportar la aplicación sin comprometer la jugabilidad ni el tiempo de respuesta. Se utilizó un `QElapsedTimer` para medir el tiempo que tomaba resolver un mapa automáticamente usando el autosolver.
+
+Se determinó que el tiempo promedio de resolución por celda es de aproximadamente **0.35 segundos**. Con base en esto, se calcularon los tiempos de resolución aproximados:
+
+* **25 × 25** → 625 celdas → \~218.75 segundos → **3.64 minutos**
+* **30 × 30** → 900 celdas → \~315 segundos → **5.25 minutos**
+
+Este cálculo representa un **peor escenario**, asumiendo que se recorren todas las celdas posibles. Por lo tanto, se decidió **fijar el tamaño máximo en 25×25** para asegurar un balance entre legibilidad del mapa y tiempo de ejecución aceptable.
+
+Esta decisión sigue la estrategia sugerida en el enunciado de la definición del proyecto:
+
+> * Usar una cantidad de celdas en el rango 10–20.
+> * Medir el tiempo de ejecución.
+> * Aumentar progresivamente hasta encontrar un límite razonable.
+
+La elección de 25×25 se justifica como el punto óptimo que permite flexibilidad en el diseño de niveles, manteniendo una ejecución eficiente dentro de los márgenes establecidos para la experiencia de juego.
+
 ### Clases utilizadas
 
 * **`ZoomableView`**: hereda de `QGraphicsView` y se encarga de mostrar la escena completa con soporte para zoom y eventos del ratón.
