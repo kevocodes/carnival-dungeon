@@ -9,4 +9,4 @@
 Puede encontrar la documentación en el siguiente enlace:  [Documentación](https://kevocodes.github.io/carnival-dungeon-docs/)
 
 ## Video 
-El video se encuentra en el siguiente enlace: [Video]([enlace_a_video](https://www.youtube.com/watch?v=T90M8fbl__w))
+El video se encuentra en el siguiente enlace: [Video](https://www.youtube.com/watch?v=T90M8fbl__w)
