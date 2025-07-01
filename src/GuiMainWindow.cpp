@@ -314,33 +314,34 @@ bool GuiMainWindow::loadLevel(const QString &path)
   if (!currentCell)
     currentCell = grid->grid[0][0];
 
-  // Calculo de la ruta mas optima desde el inicio hasta la meta
-  auto solution = GridSolver::solve(grid, currentCell, turnCount);
-  minTurnsToGoal = solution.path.size() - 1; // -1 porque no contamos la celda de inicio
-
-  // Inicializamos la batería con margen:
-  float easyFactor = 2.0f; // factor de dificultad fácil
-  if (minTurnsToGoal > 0)
-  {
-    battery = minTurnsToGoal * easyFactor; // batería proporcional a la ruta
-  }
-  else
-  {
-    // si no hay ruta, batería por defecto o deshabilitar jugar
-    battery = 75; // valor por defecto
-  }
-
   // Reiniciar estado de juego
   gameOver = false;
   autoSolving = false;
   currentDisguise = Disguise::None;
   turnCount = 0;
+
+  // ⚠️ MUY IMPORTANTE: se necesita que el turno esté inicializado antes de resolver
+  // Calculo de la ruta más óptima desde el inicio hasta la meta
+  auto solution = GridSolver::solve(grid, currentCell, turnCount);
+  minTurnsToGoal = solution.path.size() - 1; // -1 porque no contamos la celda de inicio
+
+  // Inicializamos la batería con margen:
+  float easyFactor = 2.0f;
+  if (minTurnsToGoal > 0)
+  {
+    battery = minTurnsToGoal * easyFactor;
+  }
+  else
+  {
+    battery = 75; // fallback
+  }
+
+  // Ahora sí: reproducimos HUD, jugador, zoom y demás
   setupPlayer();
+  resetZoom();
+  view->centerOn(currentCell->tileItem);
   setupSidebar();
   updateViewStatusBar();
-  resetZoom();
-
-  view->centerOn(currentCell->tileItem);
 
   return true;
 }
@@ -383,7 +384,7 @@ void GuiMainWindow::showSolution()
   resetLevel();
 
   if (autoSolving || gameOver || battery <= 0 || !grid || !currentCell) // Validar posicion de inicio de la solucion
-  return;
+    return;
 
   auto solution = GridSolver::solve(grid, currentCell, turnCount); // Obtenemos la ruta optima
   const auto path = solution.path;
