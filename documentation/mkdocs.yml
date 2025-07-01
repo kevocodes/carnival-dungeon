@@ -4,10 +4,11 @@ site_author: Grupo 23
 copyright: Copyright &copy; 2025 Grupo 23
 
 nav:
-  - Inicio: index.md
   - Guía de Usuario:
-      - Introducción: user_guide/introduction.md
-      - Instalación: user_guide/installation.md
+      - Descripción general del juego: user_guide/description.md
+      - Instrucciones de compilación: user_guide/installation.md
+      - Cómo jugar: user_guide/howPlay.md
+      - Controles: user_guide/controllers.md
 
   - Reporte Técnico:
       - Algoritmos: technical_report/algorithms.md
