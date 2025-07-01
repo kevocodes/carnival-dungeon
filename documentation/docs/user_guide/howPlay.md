@@ -3,8 +3,6 @@ Calabozo Carnaval es un juego de estrategia y exploración por turnos, donde el 
 ## Objetivo del Juego
 Tu meta es recorrer el mapa desde la celda inicial hasta la celda de meta, superando caminos bloqueados por disfraces requeridos, zonas que cambian con el turno y una batería limitada que pone a prueba tu planificación.
 
-🖼️ [SUGERENCIA DE IMAGEN]: Captura de pantalla con el jugador en la celda inicial, señalando el punto de partida y la meta.
-
 ## Mecánicas Principales
 1. Celdas Triangulares
 Todo el mapa está compuesto por celdas triangulares, lo que añade un toque visual distinto y obliga al jugador a considerar desplazamientos en diagonal, vertical y horizontal no tradicionales.
@@ -12,31 +10,31 @@ Todo el mapa está compuesto por celdas triangulares, lo que añade un toque vis
 2. Disfraces y Puertas Temáticas
 Durante el recorrido encontrarás zonas que requieren portar un disfraz específico para poder acceder. Los disfraces disponibles son:
 
-  * 👑 Caballero
+     - 👑 Caballero
 
-  - 💀 Calavera
+     - 💀 Calavera
 
-  - 👹 Troll
+     - 👹 Troll
 
-  - ⚔️ Vikingo
+     - ⚔️ Vikingo
 
-  - 🧙 Hechicero
+     - 🧙 Hechicero
 
-Cada disfraz se adquiere al pasar por una celda especial que lo otorga, y se pierde si se recoge otro. Algunas puertas solo se abren si llevas puesto el disfraz correcto.
+    Cada disfraz se adquiere al pasar por una celda especial que lo otorga, y se pierde si se recoge otro. Algunas puertas solo se abren si llevas puesto el disfraz correcto. Por ejemplo, solo se puede acceder a las celdas de color morado si el personaje lleva puesto el disfraz de hechicero.
 
-🖼️ [SUGERENCIA DE IMAGEN]: Una celda que otorga un disfraz y otra que requiere uno, con íconos y flechas explicativas.
+    ![Disfraces](../img/disfraces.gif)
 
-3- Turnos Pares e Impares
+3. Turnos Pares e Impares
 Hay celdas que cambian su comportamiento dependiendo de si el turno es par o impar. Esto puede significar que una pared desaparece, una celda se vuelve inaccesible o se abre un nuevo camino.
 
-Cada movimiento del jugador cuenta como un turno.
+    Cada movimiento del jugador cuenta como un turno.
 
-🖼️ [SUGERENCIA DE GIF]: Mostrar cómo cambia una celda al pasar de turno impar a par.
+    ![Turno par e impar](../img/parImpar.gif)
 
-4- Batería Limitada
+4. Batería Limitada
 El personaje cuenta con una batería que representa su energía. Esta se reduce con cada movimiento, y si llega a cero, el jugador pierde. Hay que optimizar el camino y evitar movimientos innecesarios.
 
-🖼️ [SUGERENCIA DE IMAGEN]: HUD con el ícono de la batería y el número de pasos restantes.
+    ![Bateria](../img/bateria.png)
 
 ## Interacción con el Juego
 Todo el juego se controla exclusivamente con el ratón:
@@ -47,7 +45,7 @@ Todo el juego se controla exclusivamente con el ratón:
 
 - Los menús y transiciones también son completamente interactivos mediante clics.
 
-🖼️ [SUGERENCIA DE IMAGEN]: Vista del menú principal o de los botones laterales en pantalla durante el juego.
+![Movilidad con ratón](../img/movilidadRaton.gif)
 
 !!! tip "Consejo Estratégico"
 
