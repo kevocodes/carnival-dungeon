@@ -327,7 +327,7 @@ bool GuiMainWindow::loadLevel(const QString &path)
   else
   {
     // si no hay ruta, batería por defecto o deshabilitar jugar
-    battery = 50; // valor por defecto
+    battery = 75; // valor por defecto
   }
 
   // Reiniciar estado de juego

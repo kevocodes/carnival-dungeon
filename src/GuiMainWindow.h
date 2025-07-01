@@ -55,7 +55,7 @@ private:
 
   // --- Estado de juego ---
   bool gameOver = false;
-  int battery = 50;
+  int battery = 75;
   int turnCount = 0;
   int minTurnsToGoal = 0;   // mínimo de turnos para llegar a la meta
   bool autoSolving = false; // si se está auto-resolviendo el nivel

@@ -52,10 +52,12 @@ private:
     D_GiveSkull,
     D_GiveTroll,
     D_GiveViking,
+    D_GiveWizard,
     D_ReqKnight,
     D_ReqSkull,
     D_ReqTroll,
-    D_ReqViking
+    D_ReqViking,
+    D_ReqWizard,
   };
 
   void buildPalette();                     // Construye la paleta de brushes

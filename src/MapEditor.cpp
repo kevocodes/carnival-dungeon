@@ -6,6 +6,7 @@
 
 #include <QHBoxLayout>
 #include <QGroupBox>
+#include <QGridLayout>
 #include <QToolButton>
 #include <QLabel>
 #include <QFileDialog>
@@ -187,7 +188,27 @@ void MapEditor::buildPalette()
   auto *layS = new QHBoxLayout(grpS);
   auto *grpD = new QGroupBox("Disguise Cells"); // Grupo para celdas de disfraz
   grpD->setStyleSheet(GROUPBOX_QSS);
-  auto *layD = new QHBoxLayout(grpD);
+  // creamos un grid con, por ejemplo, 5 columnas
+  auto *layD = new QGridLayout(grpD);
+  layD->setContentsMargins(8, 8, 8, 8);
+  layD->setSpacing(12);
+
+  const int COLUMNS = 5;
+  int idx = 0;
+  auto addBtnGrid = [&](Brush b, const QString &key, const QString &tip)
+  {
+    QToolButton *btn = new QToolButton;
+    btn->setIcon(QIcon(AssetManager::tilePixmap(key)));
+    btn->setIconSize(QSize(32, 32)); // tal vez un poco más pequeño
+    btn->setCheckable(true);
+    btn->setToolTip(tip);
+    btn->setStyleSheet(TOOLBTN_QSS);
+    paletteGroup_->addButton(btn, int(b));
+    int row = idx / COLUMNS;
+    int col = idx % COLUMNS;
+    layD->addWidget(btn, row, col);
+    ++idx;
+  };
 
   auto addBtn = [&](QHBoxLayout *lay, Brush b, const QString &key, const QString &tip)
   {
@@ -209,14 +230,16 @@ void MapEditor::buildPalette()
   addBtn(layS, B_ChangingWall, "changing_wall_up", "Changing wall (even turns)");
   addBtn(layS, B_InactiveChangingWall, "changing_wall_inactive_up", "Changing wall (odd turns)");
   // Disguise
-  addBtn(layD, D_GiveKnight, "give_knight_up", "Gives knight disguise");
-  addBtn(layD, D_GiveSkull, "give_skull_up", "Gives skull disguise");
-  addBtn(layD, D_GiveTroll, "give_troll_up", "Gives troll disguise");
-  addBtn(layD, D_GiveViking, "give_viking_up", "Gives viking disguise");
-  addBtn(layD, D_ReqKnight, "requires_knight_up", "Requires knight disguise");
-  addBtn(layD, D_ReqSkull, "requires_skull_up", "Requires skull disguise");
-  addBtn(layD, D_ReqTroll, "requires_troll_up", "Requires troll disguise");
-  addBtn(layD, D_ReqViking, "requires_viking_up", "Requires viking disguise");
+  addBtnGrid(D_GiveKnight, "give_knight_up", "Gives knight disguise");
+  addBtnGrid(D_GiveSkull, "give_skull_up", "Gives skull disguise");
+  addBtnGrid(D_GiveTroll, "give_troll_up", "Gives troll disguise");
+  addBtnGrid(D_GiveViking, "give_viking_up", "Gives viking disguise");
+  addBtnGrid(D_GiveWizard, "give_wizard_up", "Gives wizard disguise");
+  addBtnGrid(D_ReqKnight, "requires_knight_up", "Requires knight disguise");
+  addBtnGrid(D_ReqSkull, "requires_skull_up", "Requires skull disguise");
+  addBtnGrid(D_ReqTroll, "requires_troll_up", "Requires troll disguise");
+  addBtnGrid(D_ReqViking, "requires_viking_up", "Requires viking disguise");
+  addBtnGrid(D_ReqWizard, "requires_wizard_up", "Requires wizard disguise");
 
   ctrlLayout_->addWidget(grpS);
   ctrlLayout_->addWidget(grpD);
@@ -273,7 +296,7 @@ bool MapEditor::eventFilter(QObject *obj, QEvent *ev)
 }
 
 // Manejar clicks en el viewport
-void MapEditor::onViewportClick(const QPointF &scenePt) 
+void MapEditor::onViewportClick(const QPointF &scenePt)
 {
   // Igual que en GuiMainWindow: recorremos items en esa posición
   auto hits = scene_->items(scenePt);
@@ -296,7 +319,7 @@ void MapEditor::onViewportClick(const QPointF &scenePt)
   }
 }
 
-// Aplicar el brush actual a la celda seleccionada 
+// Aplicar el brush actual a la celda seleccionada
 void MapEditor::applyBrushToCell(TriangleCell *tc)
 {
   // Si estamos pintando START o GOAL, primero despejamos el anterior
@@ -351,6 +374,8 @@ void MapEditor::applyBrushToCell(TriangleCell *tc)
   case D_GiveViking:
     tc->givesDisguise = Disguise::Viking;
     break;
+  case D_GiveWizard:
+    tc->givesDisguise = Disguise::Wizard;
   case D_ReqKnight:
     tc->requiredDisguise = Disguise::Knight;
     break;
@@ -362,6 +387,9 @@ void MapEditor::applyBrushToCell(TriangleCell *tc)
     break;
   case D_ReqViking:
     tc->requiredDisguise = Disguise::Viking;
+    break;
+  case D_ReqWizard:
+    tc->requiredDisguise = Disguise::Wizard;
     break;
   case B_Base:
   default:
